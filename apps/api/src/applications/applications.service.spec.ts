@@ -149,7 +149,32 @@ describe("ApplicationsService", () => {
         workMode: undefined,
         dateFrom: undefined,
         dateBefore: undefined,
+        salaryCurrency: undefined,
+        salaryPeriod: undefined,
+        salaryAtLeast: undefined,
+        salaryAtMost: undefined,
       });
+    });
+
+    it("passes the salary filter through unchanged", async () => {
+      applicationsRepository.findManyByUserId.mockResolvedValue([]);
+
+      await applicationsService.findAllForUser("user-1", {
+        salaryCurrency: "EUR",
+        salaryPeriod: "YEAR",
+        salaryAtLeast: "60000",
+        salaryAtMost: "80000.50",
+      });
+
+      expect(applicationsRepository.findManyByUserId).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({
+          salaryCurrency: "EUR",
+          salaryPeriod: "YEAR",
+          salaryAtLeast: "60000",
+          salaryAtMost: "80000.50",
+        }),
+      );
     });
 
     it("passes search, statuses, tech and work mode through unchanged", async () => {

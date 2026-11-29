@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma, type ApplicationStatus, type Company, type WorkMode } from "@prisma/client";
+import { Prisma, type ApplicationStatus, type Company, type SalaryPeriod, type WorkMode } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { StatsRow } from "./application-stats";
 
@@ -28,6 +28,11 @@ export type ApplicationListFilter = {
   /** Inclusive lower / exclusive upper bound on appliedAt, falling back to createdAt. */
   dateFrom?: Date;
   dateBefore?: Date;
+  salaryCurrency?: string;
+  salaryPeriod?: SalaryPeriod;
+  /** Decimal strings; the salary range must overlap [salaryAtLeast, salaryAtMost]. */
+  salaryAtLeast?: string;
+  salaryAtMost?: string;
 };
 
 /** The only place in the applications module that touches Prisma directly. */
@@ -200,7 +205,7 @@ export class ApplicationsRepository {
 }
 
 function toWhere(filter: ApplicationListFilter): Prisma.ApplicationWhereInput {
-  // Search and date range are both ORs, so each goes in its own AND entry.
+  // Search, date range and salary bounds are ORs, so each goes in its own AND entry.
   const and: Prisma.ApplicationWhereInput[] = [];
   if (filter.search) {
     // Prisma passes `contains` to ILIKE without escaping, so "%" or "_" would match anything.
@@ -212,10 +217,21 @@ function toWhere(filter: ApplicationListFilter): Prisma.ApplicationWhereInput {
     const range = { gte: filter.dateFrom, lt: filter.dateBefore };
     and.push({ OR: [{ appliedAt: range }, { appliedAt: null, createdAt: range }] });
   }
+  // A one-sided range (only min or only max stored) counts as that single amount.
+  if (filter.salaryAtLeast) {
+    const atLeast = new Prisma.Decimal(filter.salaryAtLeast);
+    and.push({ OR: [{ salaryMax: { gte: atLeast } }, { salaryMax: null, salaryMin: { gte: atLeast } }] });
+  }
+  if (filter.salaryAtMost) {
+    const atMost = new Prisma.Decimal(filter.salaryAtMost);
+    and.push({ OR: [{ salaryMin: { lte: atMost } }, { salaryMin: null, salaryMax: { lte: atMost } }] });
+  }
   return {
     ...(filter.statuses ? { status: { in: filter.statuses } } : {}),
     ...(filter.tech ? { techStack: { has: filter.tech } } : {}),
     ...(filter.workMode ? { workMode: filter.workMode } : {}),
+    ...(filter.salaryCurrency ? { salaryCurrency: filter.salaryCurrency } : {}),
+    ...(filter.salaryPeriod ? { salaryPeriod: filter.salaryPeriod } : {}),
     ...(and.length > 0 ? { AND: and } : {}),
   };
 }

@@ -207,10 +207,33 @@ export const ApplicationListQuerySchema = z
     workMode: z.preprocess(emptyToUndefined, WorkModeSchema.optional()),
     from: z.preprocess(emptyToUndefined, DateOnlySchema.optional()),
     to: z.preprocess(emptyToUndefined, DateOnlySchema.optional()),
+    /** Exact match; on their own they filter by currency / period only. */
+    salaryCurrency: z.preprocess(emptyToUndefined, CurrencySchema.optional()),
+    salaryPeriod: z.preprocess(emptyToUndefined, SalaryPeriodSchema.optional()),
+    /**
+     * The application's salary range must overlap [salaryAtLeast, salaryAtMost]:
+     * its top (max, else min) is at least `salaryAtLeast` and its bottom (min,
+     * else max) is at most `salaryAtMost`. Applications without a salary never
+     * match. There's no currency conversion, so an amount needs both
+     * `salaryCurrency` and `salaryPeriod`.
+     */
+    salaryAtLeast: z.preprocess(emptyToUndefined, MoneySchema.optional()),
+    salaryAtMost: z.preprocess(emptyToUndefined, MoneySchema.optional()),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
     message: "`from` must not be after `to`",
     path: ["to"],
+  })
+  .superRefine((query, ctx) => {
+    const unitMissing = !query.salaryCurrency || !query.salaryPeriod;
+    for (const key of ["salaryAtLeast", "salaryAtMost"] as const) {
+      if (query[key] && unitMissing) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: "A salary amount needs a currency and a period" });
+      }
+    }
+    if (query.salaryAtLeast && query.salaryAtMost && Number(query.salaryAtLeast) > Number(query.salaryAtMost)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["salaryAtMost"], message: "Maximum must not be below the minimum" });
+    }
   });
 export type ApplicationListQuery = z.infer<typeof ApplicationListQuerySchema>;
 
