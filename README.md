@@ -148,7 +148,7 @@ time was reminded about; a reschedule makes it differ, so the new time is
 reminded again.
 
 **Board filters live in the URL.** Search (position, company or location),
-status, tech, work mode and date filters are query params on `/applications`, read by the server component and passed
+status, tech, work mode, date and salary filters are query params on `/applications`, read by the server component and passed
 through to `GET /applications`, so a filtered board survives a refresh and can
 be bookmarked. The filter bar is a plain `<form method="get">`, so it needs no
 client JavaScript. Both sides parse the params with the same zod schema; the
@@ -199,8 +199,11 @@ dropped. The AI parser also extracts salary, location and work mode; the web
 app drops anything unusable before pre-filling the form. Location, work mode
 and salary show on the Kanban cards and are columns in the CSV export and
 import (amounts as `65000.00`, enums like `REMOTE` / `YEAR`; import accepts
-lower case). There's no salary filter: amounts in different currencies and
-periods can't be compared without conversion.
+lower case). The salary filter compares only like with like: an amount
+needs a currency and a period, which must match exactly (no conversion), and
+an application matches when its range overlaps the filter's (a one-sided
+range counts as that single amount). Applications without a salary never
+match an amount.
 
 **Calendar files, not a feed.** Interviews download as `.ics` files built by
 a small RFC 5545 writer in `interviews/ics.ts` (escaping and 75-byte line
@@ -225,8 +228,9 @@ plain `fetch` instead of its SDK, the charts use no library, and drag and drop
 - **Import can leave unused companies.** Companies are found or created
   before the import transaction, so a failed write can leave a new, unused
   `Company` row. Harmless for a single user.
-- **No salary filter or currency conversion.** Salaries are shown as
-  entered; the board can't filter or sort by them.
+- **No currency or period conversion.** Salaries are shown as entered; the
+  salary filter only compares the same currency and period, and the board
+  can't sort by salary.
 - **Calendar events are always one hour.** Interviews have no stored
   duration. Changes don't sync on their own; download the file again.
 - **Not deployed yet.** The Railway deploy is on hold while Railway has new
