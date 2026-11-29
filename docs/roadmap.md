@@ -220,6 +220,16 @@ merged. The deploy stays the one open Phase 1 item.
     follow-up once, and changing its day clears it. New `/settings` switch
     `followUpRemindersEnabled`. Not in CSV, no recurring follow-ups. No new
     libraries.
+- **Salary filter**
+  - **Status (2026-11-30):** done on `feat/salary-filter`. `GET /applications`
+    takes `salaryCurrency`, `salaryPeriod`, `salaryAtLeast` and
+    `salaryAtMost`. Currency and period match exactly (no conversion); an
+    amount needs both. An application matches when its salary range overlaps
+    [at least, at most]; a one-sided range counts as that single amount, and
+    applications without a salary never match an amount. The board's filter
+    bar has a salary row and the CSV export honours it. The page now drops
+    invalid filter fields until the rest is valid (a bad currency also drops
+    the amount that needed it). No schema change, no new libraries.
 
 ## Out of scope until explicitly requested
 

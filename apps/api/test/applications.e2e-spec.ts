@@ -420,6 +420,82 @@ describe("Applications (e2e)", () => {
       await create("undated", { position: "Platform Engineer", status: "OFFER", techStack: ["react"] });
     });
 
+    describe("salary", () => {
+      const salary = (currency: string, period: string, min?: string, max?: string) => ({
+        companyName: `Salary ${tag} ${currency} ${period} ${min ?? "-"} ${max ?? "-"}`,
+        salaryCurrency: currency,
+        salaryPeriod: period,
+        ...(min ? { salaryMin: min } : {}),
+        ...(max ? { salaryMax: max } : {}),
+      });
+      // Separate user, so these don't show up in the other filter tests.
+      let salaryCookie: string;
+      const salaryIds: Record<string, string> = {};
+
+      async function salaryList(query: string): Promise<string[]> {
+        const res = await request(app.getHttpServer())
+          .get(`/applications?${query}`)
+          .set("Cookie", [salaryCookie])
+          .expect(200);
+        return (res.body as { id: string }[]).map((a) => a.id).sort();
+      }
+      const salaryPick = (...keys: string[]) => keys.map((key) => salaryIds[key]!).sort();
+
+      beforeAll(async () => {
+        salaryCookie = await registerAndGetAccessCookie();
+        const bodies: Record<string, Record<string, unknown>> = {
+          range: salary("EUR", "YEAR", "55000", "65000"),
+          minOnly: salary("EUR", "YEAR", "70000"),
+          maxOnly: salary("EUR", "YEAR", undefined, "50000"),
+          monthly: salary("EUR", "MONTH", "5000", "6000"),
+          dollars: salary("USD", "YEAR", "90000", "120000"),
+          none: { companyName: `Salary ${tag} none` },
+        };
+        for (const [key, body] of Object.entries(bodies)) {
+          const res = await request(app.getHttpServer())
+            .post("/applications")
+            .set("Cookie", [salaryCookie])
+            .send({ position: "Engineer", ...body })
+            .expect(201);
+          salaryIds[key] = res.body.id;
+        }
+      });
+
+      it("filters by currency and period alone", async () => {
+        expect(await salaryList("salaryCurrency=eur")).toEqual(salaryPick("range", "minOnly", "maxOnly", "monthly"));
+        expect(await salaryList("salaryPeriod=MONTH")).toEqual(salaryPick("monthly"));
+      });
+
+      it("matches ranges that overlap the amounts", async () => {
+        const unit = "salaryCurrency=EUR&salaryPeriod=YEAR";
+        expect(await salaryList(`${unit}&salaryAtLeast=60000`)).toEqual(salaryPick("range", "minOnly"));
+        expect(await salaryList(`${unit}&salaryAtLeast=65000.01`)).toEqual(salaryPick("minOnly"));
+        expect(await salaryList(`${unit}&salaryAtMost=55000`)).toEqual(salaryPick("range", "maxOnly"));
+        expect(await salaryList(`${unit}&salaryAtLeast=66000&salaryAtMost=69000`)).toEqual([]);
+        expect(await salaryList(`${unit}&salaryAtLeast=50000&salaryAtMost=70000`)).toEqual(
+          salaryPick("range", "minOnly", "maxOnly"),
+        );
+      });
+
+      it("ignores empty salary fields", async () => {
+        expect(await salaryList("salaryCurrency=&salaryPeriod=&salaryAtLeast=&salaryAtMost=")).toHaveLength(6);
+      });
+
+      it("rejects an amount without currency and period, or a reversed range", async () => {
+        const server = app.getHttpServer();
+        for (const query of [
+          "salaryAtLeast=60000",
+          "salaryAtLeast=60000&salaryCurrency=EUR",
+          "salaryAtMost=60000&salaryPeriod=YEAR",
+          "salaryCurrency=EUR&salaryPeriod=YEAR&salaryAtLeast=70000&salaryAtMost=60000",
+          "salaryCurrency=EURO",
+          "salaryCurrency=EUR&salaryPeriod=YEAR&salaryAtLeast=abc",
+        ]) {
+          await request(server).get(`/applications?${query}`).set("Cookie", [salaryCookie]).expect(400);
+        }
+      });
+    });
+
     it("lists everything without filters", async () => {
       expect(await list("")).toEqual(pick("frontend", "backend", "undated"));
     });
