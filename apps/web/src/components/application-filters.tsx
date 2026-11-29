@@ -1,8 +1,13 @@
 import Link from "next/link";
-import { ApplicationStatusValues, WorkModeValues, type ApplicationListQuery } from "@job-tracker/types";
+import {
+  ApplicationStatusValues,
+  SalaryPeriodValues,
+  WorkModeValues,
+  type ApplicationListQuery,
+} from "@job-tracker/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatStatus, formatWorkMode } from "@/lib/format";
+import { SALARY_PERIOD_LABELS, formatStatus, formatWorkMode } from "@/lib/format";
 
 const selectClassName = "h-9 rounded-md border border-border bg-transparent px-3 text-sm";
 
@@ -64,6 +69,54 @@ export function ApplicationFilters({ filters, techOptions }: { filters: Applicat
           <Input name="to" type="date" defaultValue={filters.to ?? ""} className="w-auto" />
         </label>
       </div>
+
+      <fieldset className="flex flex-wrap items-end gap-3">
+        <legend className="sr-only">Salary</legend>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Salary at least</span>
+          <Input
+            name="salaryAtLeast"
+            inputMode="decimal"
+            placeholder="60000"
+            defaultValue={filters.salaryAtLeast ?? ""}
+            className="w-32"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Salary at most</span>
+          <Input
+            name="salaryAtMost"
+            inputMode="decimal"
+            placeholder="80000"
+            defaultValue={filters.salaryAtMost ?? ""}
+            className="w-32"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Currency</span>
+          <Input
+            name="salaryCurrency"
+            placeholder="EUR"
+            maxLength={3}
+            defaultValue={filters.salaryCurrency ?? ""}
+            className="w-20 uppercase"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-medium">Per</span>
+          <select name="salaryPeriod" defaultValue={filters.salaryPeriod ?? ""} className={selectClassName}>
+            <option value="">Any</option>
+            {SalaryPeriodValues.map((period) => (
+              <option key={period} value={period}>
+                {SALARY_PERIOD_LABELS[period]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="pb-2 text-xs text-muted-foreground">
+          Amounts need a currency and a period. Ranges that overlap match; no currency conversion.
+        </p>
+      </fieldset>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">

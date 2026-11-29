@@ -46,4 +46,21 @@ describe("ApplicationFilters", () => {
     expect(options).toEqual(["Any", "On-site", "Hybrid", "Remote"]);
     expect(workMode.value).toBe("");
   });
+
+  it("prefills the salary fields and offers 'Any' plus each period", () => {
+    render(
+      <ApplicationFilters
+        filters={{ salaryCurrency: "EUR", salaryPeriod: "MONTH", salaryAtLeast: "4000", salaryAtMost: "5500.50" }}
+        techOptions={[]}
+      />,
+    );
+
+    expect(screen.getByLabelText<HTMLInputElement>("Salary at least").value).toBe("4000");
+    expect(screen.getByLabelText<HTMLInputElement>("Salary at most").value).toBe("5500.50");
+    expect(screen.getByLabelText<HTMLInputElement>("Currency").value).toBe("EUR");
+    const period = screen.getByRole<HTMLSelectElement>("combobox", { name: "Per" });
+    const options = within(period).getAllByRole<HTMLOptionElement>("option").map((option) => option.textContent);
+    expect(options).toEqual(["Any", "year", "month", "hour"]);
+    expect(period.value).toBe("MONTH");
+  });
 });
