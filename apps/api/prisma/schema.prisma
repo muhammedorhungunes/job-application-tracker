@@ -53,6 +53,13 @@ enum WorkMode {
   // Mirrored by hand in packages/types/src/application.ts.
 }
 
+enum AttachmentKind {
+  CV
+  COVER_LETTER
+  OTHER
+  // Mirrored by hand in packages/types/src/attachment.ts.
+}
+
 enum SalaryPeriod {
   YEAR
   MONTH
@@ -143,8 +150,9 @@ model Application {
   activities Activity[]
   reminders  ApplicationReminder[]
   interviews Interview[]
-  contacts   Contact[]
-  followUps  FollowUp[]
+  contacts    Contact[]
+  followUps   FollowUp[]
+  attachments Attachment[]
 
   @@index([userId])
   @@index([companyId])
@@ -280,5 +288,27 @@ model JobPostingParse {
   deletedAt    DateTime?
 
   @@index([userId])
+  @@index([deletedAt])
+}
+
+// A file kept with an application (the CV or cover letter that was sent).
+// Stored in Postgres: one user, files of at most a few MB, and no extra
+// storage service to run. List queries must not select `data`. Like Contact,
+// adding or removing one isn't a follow-up, so it writes no timeline entry
+// and doesn't bump Application.updatedAt.
+model Attachment {
+  id            String         @id @default(cuid())
+  applicationId String
+  application   Application    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  kind          AttachmentKind
+  fileName      String
+  /// Detected from the file's bytes, never taken from the upload's MIME type.
+  contentType   String
+  sizeBytes     Int
+  data          Bytes
+  createdAt     DateTime       @default(now())
+  deletedAt     DateTime?
+
+  @@index([applicationId])
   @@index([deletedAt])
 }
