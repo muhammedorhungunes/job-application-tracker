@@ -230,6 +230,19 @@ merged. The deploy stays the one open Phase 1 item.
     bar has a salary row and the CSV export honours it. The page now drops
     invalid filter fields until the rest is valid (a bad currency also drops
     the amount that needed it). No schema change, no new libraries.
+- **Attachments**
+  - **Status (2026-12-02):** done on `feat/attachments`. Each application
+    can keep files (CV, cover letter, other) in a new `Attachment` model,
+    stored in Postgres as `bytea` (user's decision: no storage service).
+    PDF, DOCX, TXT, PNG and JPEG up to 5 MB, at most 20 per application; the
+    type is checked from the file's bytes against its extension, not from the
+    browser's MIME type. `GET`/`POST` (multipart) under
+    `/applications/:applicationId/attachments`, `GET …/:id/download` (always
+    a download, `nosniff`) and `DELETE` (soft delete). The detail page lists
+    them between Contacts and History with upload and remove; downloads go
+    through a web route handler. No history entries, no `updatedAt` bump.
+    Not in CSV, no replacing a file in place. No new libraries (Multer comes
+    with `@nestjs/platform-express`).
 
 ## Out of scope until explicitly requested
 

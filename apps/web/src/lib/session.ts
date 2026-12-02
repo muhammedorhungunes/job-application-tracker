@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ApiError, apiFetch, apiFetchText } from "@/lib/api-client";
+import { ApiError, apiFetch, apiFetchBinary, apiFetchText } from "@/lib/api-client";
 import { AUTH_COOKIE_NAMES, authCookieOptions, buildAuthCookieHeader, parseAuthSetCookies } from "@/lib/auth-cookies";
 
 /**
@@ -25,6 +25,11 @@ export async function serverApiFetch<T>(
 /** Like serverApiFetch, for non-JSON responses (the CSV export). */
 export async function serverApiFetchText(path: string, init?: RequestInit): Promise<string> {
   return asCurrentUser((withAuth) => apiFetchText(path, withAuth(init)));
+}
+
+/** Like serverApiFetch, for file downloads (attachments). */
+export async function serverApiFetchBinary(path: string, init?: RequestInit): Promise<Response> {
+  return asCurrentUser((withAuth) => apiFetchBinary(path, withAuth(init)));
 }
 
 async function asCurrentUser<T>(call: (withAuth: (init?: RequestInit) => RequestInit) => Promise<T>): Promise<T> {

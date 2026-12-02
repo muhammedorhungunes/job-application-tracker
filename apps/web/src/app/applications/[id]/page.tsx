@@ -3,23 +3,27 @@ import type { z } from "zod";
 import {
   ActivitySchema,
   ApplicationSchema,
+  AttachmentSchema,
   ContactSchema,
   DueFollowUpSchema,
   FollowUpSchema,
   InterviewSchema,
   type Activity,
   type Application,
+  type Attachment,
   type Contact,
   type FollowUp,
   type Interview,
 } from "@job-tracker/types";
 import { ActivityTimeline } from "@/components/activity-timeline";
+import { AttachmentList } from "@/components/attachment-list";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { ContactList } from "@/components/contact-list";
 import { FollowUpList } from "@/components/follow-up-list";
 import { InterviewList } from "@/components/interview-list";
 import { ApplicationForm } from "@/components/application-form";
 import { ApiError } from "@/lib/api-client";
+import { attachmentDownloadHref } from "@/lib/attachment";
 import { interviewCalendarHref } from "@/lib/calendar";
 import { formatDate, formatLocation, formatSalary } from "@/lib/format";
 import { serverApiFetch } from "@/lib/session";
@@ -31,6 +35,7 @@ import {
   createContact,
   createFollowUp,
   createInterview,
+  deleteAttachment,
   deleteContact,
   deleteFollowUp,
   deleteNote,
@@ -38,6 +43,7 @@ import {
   updateContact,
   updateFollowUp,
   updateInterview,
+  uploadAttachment,
 } from "../actions";
 
 async function getApplication(id: string): Promise<Application> {
@@ -64,12 +70,13 @@ async function getSubresource<T>(path: string, schema: z.ZodType<T[]>): Promise<
 export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const base = `/applications/${encodeURIComponent(id)}`;
-  const [application, activities, interviews, contacts, followUps, dueFollowUps] = await Promise.all([
+  const [application, activities, interviews, contacts, followUps, attachments, dueFollowUps] = await Promise.all([
     getApplication(id),
     getSubresource<Activity>(`${base}/activities`, ActivitySchema.array()),
     getSubresource<Interview>(`${base}/interviews`, InterviewSchema.array()),
     getSubresource<Contact>(`${base}/contacts`, ContactSchema.array()),
     getSubresource<FollowUp>(`${base}/follow-ups`, FollowUpSchema.array()),
+    getSubresource<Attachment>(`${base}/attachments`, AttachmentSchema.array()),
     // "Due" depends on the user's time zone, which the API knows; reusing its due list keeps one rule.
     serverApiFetch("/follow-ups/due", DueFollowUpSchema.array()),
   ]);
@@ -115,6 +122,12 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
         createAction={createContact.bind(null, id)}
         updateAction={(contactId) => updateContact.bind(null, id, contactId)}
         deleteAction={(contactId) => deleteContact.bind(null, id, contactId)}
+      />
+      <AttachmentList
+        attachments={attachments}
+        uploadAction={uploadAttachment.bind(null, id)}
+        deleteAction={(attachmentId) => deleteAttachment.bind(null, id, attachmentId)}
+        downloadHref={(attachmentId) => attachmentDownloadHref(id, attachmentId)}
       />
       <ActivityTimeline
         activities={activities}

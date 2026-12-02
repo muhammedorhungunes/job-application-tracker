@@ -125,6 +125,18 @@ in their own `Contact` table. Saving one writes no history entry and leaves
 `Application.updatedAt` alone: writing down who the recruiter is isn't
 following up, so it shouldn't silence the stale reminder.
 
+**Attachments live in Postgres.** The CV or cover letter sent with an
+application is stored as `bytea` in an `Attachment` row (up to 5 MB, 20 per
+application), so there's no file storage service to run or back up
+separately. List queries never select the bytes. The type is decided by the
+file's extension *and* its first bytes (PDF, DOCX, TXT, PNG, JPEG); the
+browser's MIME type is ignored. Downloads always come with
+`Content-Disposition: attachment` and `nosniff`, so an uploaded file is never
+rendered on our origin; the web app proxies them like the CSV and `.ics`
+downloads. Like contacts, attachments write no history entry and don't count
+as follow-up. Multer (already part of `@nestjs/platform-express`) parses the
+upload; no new library.
+
 **Planned follow-ups count only once they're done.** A `FollowUp` is a note
 for a calendar day ("e-mail Jane again on Dec 3"), stored as a date without
 time and read in the user's time zone. Planning or editing one leaves
@@ -231,6 +243,9 @@ plain `fetch` instead of its SDK, the charts use no library, and drag and drop
 - **No currency or period conversion.** Salaries are shown as entered; the
   salary filter only compares the same currency and period, and the board
   can't sort by salary.
+- **Attachments are kept in the database.** Fine for one user's CVs, but
+  they make database backups bigger; moving them to object storage would be
+  the next step if that ever matters. They aren't in the CSV export.
 - **Calendar events are always one hour.** Interviews have no stored
   duration. Changes don't sync on their own; download the file again.
 - **Not deployed yet.** The Railway deploy is on hold while Railway has new
