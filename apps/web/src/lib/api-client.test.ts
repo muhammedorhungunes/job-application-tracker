@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiFetch, apiFetchText, apiFetchWithCookies, ApiError } from "./api-client";
+import { apiFetch, apiFetchBinary, apiFetchText, apiFetchWithCookies, ApiError } from "./api-client";
 
 describe("apiFetch", () => {
   afterEach(() => {
@@ -73,5 +73,36 @@ describe("apiFetchText", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("Unauthorized", { status: 401 })));
 
     await expect(apiFetchText("/applications/export")).rejects.toThrow(ApiError);
+  });
+});
+
+describe("request bodies and binary responses", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sends JSON with a JSON content type but leaves FormData to fetch", async () => {
+    const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiFetch("/json", { method: "POST", body: "{}" });
+    await apiFetch("/upload", { method: "POST", body: new FormData() });
+
+    const headersOf = (call: number) => (fetchMock.mock.calls[call] as unknown as [string, RequestInit])[1].headers;
+    expect(headersOf(0)).toEqual({ "Content-Type": "application/json" });
+    expect(headersOf(1)).toEqual({});
+  });
+
+  it("returns the raw response for downloads and still throws on errors", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "image/png" } })),
+    );
+    const res = await apiFetchBinary("/file");
+    expect(res.headers.get("Content-Type")).toBe("image/png");
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Not found", { status: 404 })));
+    await expect(apiFetchBinary("/file")).rejects.toThrow(ApiError);
   });
 });

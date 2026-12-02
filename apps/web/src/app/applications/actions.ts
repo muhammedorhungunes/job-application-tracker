@@ -7,6 +7,7 @@ import {
   ActivitySchema,
   ApplicationSchema,
   ApplicationStatusSchema,
+  AttachmentSchema,
   ContactSchema,
   FollowUpSchema,
   InterviewSchema,
@@ -15,6 +16,7 @@ import {
 } from "@job-tracker/types";
 import { ApiError } from "@/lib/api-client";
 import { parseCreateApplicationForm, parseUpdateApplicationForm } from "@/lib/application-form";
+import { parseUploadAttachmentForm, uploadErrorMessage } from "@/lib/attachment";
 import { parseCreateContactForm, parseUpdateContactForm } from "@/lib/contact";
 import { parseCreateFollowUpForm, parseUpdateFollowUpForm } from "@/lib/follow-up";
 import { formStateFromZodError, type FormState } from "@/lib/form-state";
@@ -278,6 +280,43 @@ export async function updateContact(
 export async function deleteContact(applicationId: string, contactId: string): Promise<void> {
   try {
     await serverApiFetch(`${contactsPath(applicationId)}/${encodeURIComponent(contactId)}`, z.undefined(), {
+      method: "DELETE",
+    });
+  } catch (error) {
+    // Already removed (e.g. in another tab) — same end result.
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  }
+
+  revalidatePath(applicationPath(applicationId));
+}
+
+function attachmentsPath(applicationId: string): string {
+  return `${applicationPath(applicationId)}/attachments`;
+}
+
+export async function uploadAttachment(applicationId: string, _state: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseUploadAttachmentForm(formData);
+  if (!parsed.success) {
+    return formStateFromZodError(parsed.error, formData);
+  }
+
+  const body = new FormData();
+  body.set("kind", parsed.data.kind);
+  body.set("file", parsed.data.file, parsed.data.file.name);
+  try {
+    await serverApiFetch(attachmentsPath(applicationId), AttachmentSchema, { method: "POST", body });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return { error: uploadErrorMessage(error.status, error.message), values: { kind: parsed.data.kind } };
+  }
+
+  revalidatePath(applicationPath(applicationId));
+  return { message: "Uploaded" };
+}
+
+export async function deleteAttachment(applicationId: string, attachmentId: string): Promise<void> {
+  try {
+    await serverApiFetch(`${attachmentsPath(applicationId)}/${encodeURIComponent(attachmentId)}`, z.undefined(), {
       method: "DELETE",
     });
   } catch (error) {

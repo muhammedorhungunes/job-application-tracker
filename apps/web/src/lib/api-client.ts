@@ -24,7 +24,8 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
     ...init,
     credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      // FormData bodies (file uploads) need fetch to set the multipart boundary itself.
+      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
       ...init?.headers,
     },
   });
@@ -56,6 +57,11 @@ export async function apiFetchWithCookies<T>(
 export async function apiFetchText(path: string, init?: RequestInit): Promise<string> {
   const res = await request(path, init);
   return new TextDecoder("utf-8", { ignoreBOM: true }).decode(await res.arrayBuffer());
+}
+
+/** For file downloads: the caller reads the bytes and headers from the response. */
+export async function apiFetchBinary(path: string, init?: RequestInit): Promise<Response> {
+  return request(path, init);
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
