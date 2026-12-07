@@ -29,6 +29,7 @@ export class SettingsService {
   private toSettings(row: SettingsRow): UserSettings {
     return {
       ...row,
+      calendarFeedCreatedAt: row.calendarFeedCreatedAt?.toISOString() ?? null,
       defaults: { timeZone: this.config.reminderTz, staleDays: this.config.reminderStaleDays },
     };
   }

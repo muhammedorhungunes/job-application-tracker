@@ -8,6 +8,9 @@ import { InterviewsRepository, type InterviewRow, type UpcomingInterviewRow } fr
 
 const HOUR_MS = 60 * 60 * 1000;
 
+/** A subscribed calendar drops events that leave the feed, so recent past interviews stay in it. */
+export const CALENDAR_FEED_PAST_DAYS = 30;
+
 // Timeline descriptions carry no date/time on purpose: the server would have
 // to pick a time zone. The interview list shows the time in the viewer's zone.
 @Injectable()
@@ -40,6 +43,17 @@ export class InterviewsService {
   async calendarForUser(userId: string, now: Date = new Date()): Promise<string> {
     const rows = await this.interviewsRepository.findUpcomingForUser(userId, new Date(now.getTime() - HOUR_MS));
     return interviewsToIcs(rows, this.config.webOrigin, now);
+  }
+
+  /**
+   * The calendar subscription feed: like calendarForUser, but reaching back
+   * CALENDAR_FEED_PAST_DAYS so interviews don't vanish from the user's
+   * calendar an hour after they start.
+   */
+  async calendarFeedForUser(userId: string, now: Date = new Date()): Promise<string> {
+    const from = new Date(now.getTime() - CALENDAR_FEED_PAST_DAYS * 24 * HOUR_MS);
+    const rows = await this.interviewsRepository.findUpcomingForUser(userId, from);
+    return interviewsToIcs(rows, this.config.webOrigin, now, { name: "Job interviews" });
   }
 
   /** One interview as an .ics file, past or future; 404 if cancelled or not the user's. */

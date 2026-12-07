@@ -13,9 +13,14 @@ export function UpcomingInterviews({ interviews, days }: { interviews: UpcomingI
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="font-medium">Upcoming interviews</h2>
         {/* The file has every upcoming interview, not just this window. */}
-        <a href={ALL_INTERVIEWS_CALENDAR_HREF} download className="text-xs text-muted-foreground hover:underline">
-          Download all (.ics)
-        </a>
+        <span className="flex gap-3 text-xs text-muted-foreground">
+          <a href={ALL_INTERVIEWS_CALENDAR_HREF} download className="hover:underline">
+            Download all (.ics)
+          </a>
+          <Link href="/settings" prefetch={false} className="hover:underline">
+            Subscribe
+          </Link>
+        </span>
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">Next {days} days</p>
       <ul aria-label="Upcoming interviews" className="flex flex-col divide-y divide-border">

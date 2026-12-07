@@ -17,6 +17,7 @@ describe("SettingsService", () => {
     staleDays: null,
     interviewRemindersEnabled: true,
     followUpRemindersEnabled: true,
+    calendarFeedCreatedAt: null,
   };
 
   beforeEach(async () => {
@@ -40,6 +41,14 @@ describe("SettingsService", () => {
         defaults: { timeZone: "Europe/Istanbul", staleDays: 7 },
       });
       expect(repository.findByUserId).toHaveBeenCalledWith("user-1");
+    });
+
+    it("returns when the calendar link was created as an ISO string", async () => {
+      repository.findByUserId.mockResolvedValue({ ...row, calendarFeedCreatedAt: new Date("2026-12-08T10:00:00.000Z") });
+
+      const result = await service.get("user-1");
+
+      expect(result.calendarFeedCreatedAt).toBe("2026-12-08T10:00:00.000Z");
     });
 
     it("throws NotFoundException for an unknown or deleted user", async () => {

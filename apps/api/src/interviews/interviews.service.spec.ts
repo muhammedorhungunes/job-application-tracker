@@ -86,6 +86,22 @@ describe("InterviewsService", () => {
     });
   });
 
+  describe("calendarFeedForUser", () => {
+    it("reaches back 30 days, with no end to the window, and names the calendar", async () => {
+      const upcoming: UpcomingInterviewRow = {
+        ...row,
+        application: { id: "app-1", position: "Engineer", status: "INTERVIEWING", company: { id: "co-1", name: "Acme" } },
+      };
+      repository.findUpcomingForUser.mockResolvedValue([upcoming]);
+
+      const ics = await service.calendarFeedForUser("user-1", new Date("2026-11-10T12:00:00.000Z"));
+
+      expect(repository.findUpcomingForUser).toHaveBeenCalledWith("user-1", new Date("2026-10-11T12:00:00.000Z"));
+      expect(ics).toContain("X-WR-CALNAME:Job interviews");
+      expect(ics).toContain("UID:interview-int-1@job-application-tracker");
+    });
+  });
+
   describe("calendarForInterview", () => {
     it("checks ownership and exports the one interview", async () => {
       repository.findApplicationForUser.mockResolvedValue({ id: "app-1" });

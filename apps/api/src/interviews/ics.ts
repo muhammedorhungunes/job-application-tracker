@@ -60,8 +60,27 @@ function eventLines(interview: UpcomingInterviewRow, origin: string, now: Date):
   ];
 }
 
-/** An iCalendar file (CRLF line endings) with one event per interview. */
-export function interviewsToIcs(interviews: readonly UpcomingInterviewRow[], webOrigin: string, now: Date): string {
+export interface IcsFeedOptions {
+  /** Calendar name shown by the subscribing app. */
+  name: string;
+}
+
+/**
+ * How often subscribing apps should poll. A hint only: Google Calendar, for
+ * one, refreshes on its own schedule (often every few hours).
+ */
+const FEED_REFRESH = "PT1H";
+
+/**
+ * An iCalendar file (CRLF line endings) with one event per interview. With
+ * `feed`, it carries the name and refresh hints for a subscription URL.
+ */
+export function interviewsToIcs(
+  interviews: readonly UpcomingInterviewRow[],
+  webOrigin: string,
+  now: Date,
+  feed?: IcsFeedOptions,
+): string {
   const origin = webOrigin.replace(/\/$/, "");
   const lines = [
     "BEGIN:VCALENDAR",
@@ -69,6 +88,14 @@ export function interviewsToIcs(interviews: readonly UpcomingInterviewRow[], web
     "PRODID:-//Job Application Tracker//Interviews//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
+    ...(feed
+      ? [
+          `X-WR-CALNAME:${escapeText(feed.name)}`,
+          `NAME:${escapeText(feed.name)}`,
+          `REFRESH-INTERVAL;VALUE=DURATION:${FEED_REFRESH}`,
+          `X-PUBLISHED-TTL:${FEED_REFRESH}`,
+        ]
+      : []),
     ...interviews.flatMap((interview) => eventLines(interview, origin, now)),
     "END:VCALENDAR",
   ];

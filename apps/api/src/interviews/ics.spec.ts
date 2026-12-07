@@ -66,6 +66,28 @@ describe("interviewsToIcs", () => {
     expect(unfold(ics)).toContain(`DESCRIPTION:${notes.trim()}`);
   });
 
+  it("adds no feed headers to a plain download", () => {
+    const ics = interviewsToIcs([interview], "https://tracker.example", now);
+
+    expect(ics).not.toContain("X-WR-CALNAME");
+    expect(ics).not.toContain("REFRESH-INTERVAL");
+  });
+
+  it("adds the name and refresh hints for a subscription feed", () => {
+    const lines = interviewsToIcs([interview], "https://tracker.example", now, { name: "Job interviews" }).split("\r\n");
+
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        "X-WR-CALNAME:Job interviews",
+        "NAME:Job interviews",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
+        "X-PUBLISHED-TTL:PT1H",
+      ]),
+    );
+    // Calendar properties come before the first event.
+    expect(lines.indexOf("X-WR-CALNAME:Job interviews")).toBeLessThan(lines.indexOf("BEGIN:VEVENT"));
+  });
+
   it("returns an empty calendar when there are no interviews", () => {
     const ics = interviewsToIcs([], "https://tracker.example", now);
 

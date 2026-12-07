@@ -11,6 +11,7 @@ const settings: UserSettings = {
   staleDays: null,
   interviewRemindersEnabled: false,
   followUpRemindersEnabled: true,
+  calendarFeedCreatedAt: null,
   defaults: { timeZone: "Europe/Istanbul", staleDays: 7 },
 };
 

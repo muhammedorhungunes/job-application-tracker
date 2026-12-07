@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { UserSettingsSchema } from "@job-tracker/types";
+import { z } from "zod";
+import { CalendarFeedCreatedSchema, UserSettingsSchema } from "@job-tracker/types";
 import { ApiError } from "@/lib/api-client";
 import { formStateFromZodError, type FormState } from "@/lib/form-state";
 import { serverApiFetch } from "@/lib/session";
@@ -25,4 +26,28 @@ export async function updateSettings(_state: FormState, formData: FormData): Pro
   // The stale count on the stats page follows the threshold.
   revalidatePath("/applications/stats");
   return { message: "Settings saved" };
+}
+
+/** State of the calendar subscription form; the token is only ever seen here, right after creating it. */
+export interface CalendarFeedState {
+  token?: string;
+  createdAt?: string;
+  error?: string;
+}
+
+/** Creates the subscription link, replacing (and so revoking) any earlier one. */
+export async function createCalendarFeed(_state: CalendarFeedState): Promise<CalendarFeedState> {
+  try {
+    const created = await serverApiFetch("/calendar-feed", CalendarFeedCreatedSchema, { method: "POST" });
+    revalidatePath("/settings");
+    return created;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return { error: "Couldn't create the link. Please try again." };
+  }
+}
+
+export async function deleteCalendarFeed(): Promise<void> {
+  await serverApiFetch("/calendar-feed", z.undefined(), { method: "DELETE" });
+  revalidatePath("/settings");
 }

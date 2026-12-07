@@ -10,6 +10,7 @@ const settingsSelect = {
   staleDays: true,
   interviewRemindersEnabled: true,
   followUpRemindersEnabled: true,
+  calendarFeedCreatedAt: true,
 } satisfies Prisma.UserSelect;
 
 export type SettingsRow = Prisma.UserGetPayload<{ select: typeof settingsSelect }>;
