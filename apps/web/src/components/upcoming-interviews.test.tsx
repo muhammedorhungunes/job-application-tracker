@@ -29,6 +29,7 @@ describe("UpcomingInterviews", () => {
     render(<UpcomingInterviews days={7} interviews={[interview("1", "Acme", "TECHNICAL")]} />);
 
     expect(screen.getByRole("link", { name: "Download all (.ics)" })).toHaveAttribute("href", "/applications/calendar");
+    expect(screen.getByRole("link", { name: "Subscribe" })).toHaveAttribute("href", "/settings");
   });
 
   it("renders nothing when there are no upcoming interviews", () => {

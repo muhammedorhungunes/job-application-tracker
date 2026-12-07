@@ -1,5 +1,10 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
+/** An absolute API URL, for links opened outside the app (calendar subscriptions). */
+export function apiUrl(path: string): string {
+  return `${API_URL.replace(/\/$/, "")}${path}`;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
