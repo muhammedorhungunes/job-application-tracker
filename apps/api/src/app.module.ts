@@ -12,6 +12,7 @@ import { AttachmentsModule } from "./attachments/attachments.module";
 import { AiModule } from "./ai/ai.module";
 import { NotificationsModule } from "./notifications/notifications.module";
 import { SettingsModule } from "./settings/settings.module";
+import { CalendarFeedModule } from "./calendar-feed/calendar-feed.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 
@@ -32,6 +33,7 @@ import { AppService } from "./app.service";
     AiModule,
     NotificationsModule,
     SettingsModule,
+    CalendarFeedModule,
   ],
   controllers: [AppController],
   providers: [AppService],

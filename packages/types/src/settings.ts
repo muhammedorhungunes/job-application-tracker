@@ -33,6 +33,8 @@ export const UserSettingsSchema = z.object({
   staleDays: z.number().int().nullable(),
   interviewRemindersEnabled: z.boolean(),
   followUpRemindersEnabled: z.boolean(),
+  /** When the calendar subscription link was created; null when there is none. */
+  calendarFeedCreatedAt: z.string().datetime().nullable(),
   defaults: z.object({
     timeZone: z.string(),
     staleDays: z.number().int().positive(),

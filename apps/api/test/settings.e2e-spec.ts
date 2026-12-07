@@ -53,6 +53,7 @@ describe("Settings (e2e)", () => {
       staleDays: null,
       interviewRemindersEnabled: true,
       followUpRemindersEnabled: true,
+      calendarFeedCreatedAt: null,
       defaults: { timeZone: config.reminderTz, staleDays: config.reminderStaleDays },
     });
   });

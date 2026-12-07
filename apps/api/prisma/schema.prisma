@@ -85,6 +85,11 @@ model User {
   interviewRemindersEnabled Boolean  @default(true)
   followUpRemindersEnabled  Boolean  @default(true)
 
+  // Calendar subscription: only the SHA-256 of the secret URL token is stored,
+  // so the link is shown once and a lost link is replaced, not recovered.
+  calendarFeedTokenHash String?   @unique
+  calendarFeedCreatedAt DateTime?
+
   applications     Application[]
   refreshTokens    RefreshToken[]
   jobPostingParses JobPostingParse[]

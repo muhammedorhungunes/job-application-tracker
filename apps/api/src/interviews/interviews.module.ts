@@ -10,5 +10,7 @@ import { UpcomingInterviewsController } from "./upcoming-interviews.controller";
   imports: [AuthModule],
   controllers: [InterviewsController, UpcomingInterviewsController],
   providers: [InterviewsService, InterviewsRepository],
+  // CalendarFeedModule serves the same interviews to calendar subscriptions.
+  exports: [InterviewsService],
 })
 export class InterviewsModule {}
