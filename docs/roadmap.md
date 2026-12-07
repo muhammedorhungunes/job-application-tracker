@@ -243,6 +243,19 @@ merged. The deploy stays the one open Phase 1 item.
     through a web route handler. No history entries, no `updatedAt` bump.
     Not in CSV, no replacing a file in place. No new libraries (Multer comes
     with `@nestjs/platform-express`).
+- **Interview calendar subscription**
+  - **Status (2026-12-08):** done on `feat/calendar-feed`. Settings has a
+    "Calendar subscription" section that creates a secret feed URL
+    (`POST /calendar-feed`), replaces it (the old URL stops working) or turns
+    it off (`DELETE /calendar-feed`). `GET /calendar-feed/:token.ics` needs
+    no session; the 256-bit token is stored only as a SHA-256 hash
+    (`User.calendarFeedTokenHash`, unique), so the URL is shown once (user's
+    decision). Unknown, revoked and malformed tokens are the same 404. The
+    feed has the same interviews as "Download all" plus those from the last
+    30 days (user's decision), so past events don't vanish, with calendar
+    name and one-hour refresh hints. The URL points straight at the API (no
+    web proxy, no cookies involved). The board links to it next to "Download
+    all". No new libraries.
 
 ## Out of scope until explicitly requested
 

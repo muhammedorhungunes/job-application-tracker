@@ -217,11 +217,15 @@ an application matches when its range overlaps the filter's (a one-sided
 range counts as that single amount). Applications without a salary never
 match an amount.
 
-**Calendar files, not a feed.** Interviews download as `.ics` files built by
-a small RFC 5545 writer in `interviews/ics.ts` (escaping and 75-byte line
-folding). Each event has a stable `UID`, so importing a newer file updates
-the event. A subscribable feed would need a secret per-user URL, since
-calendar apps can't send our auth cookies; it's left out for now.
+**Calendar files and a secret feed URL.** Interviews download as `.ics`
+files built by a small RFC 5545 writer in `interviews/ics.ts` (escaping and
+75-byte line folding). Each event has a stable `UID`, so a newer file or feed
+updates the event. Calendar apps can't send our auth cookies, so the
+subscription feed (`GET /calendar-feed/:token.ics`, created in Settings) is
+authorised by a random 256-bit token in its URL. Only the token's SHA-256 is
+stored: the link is shown once, and a lost link is replaced, which revokes
+the old one. A fast hash is enough for a random token of that size, and it
+can be looked up through a unique index.
 
 **Few dependencies.** New libraries need a reason. Resend is called with
 plain `fetch` instead of its SDK, the charts use no library, and drag and drop
@@ -247,6 +251,8 @@ plain `fetch` instead of its SDK, the charts use no library, and drag and drop
   they make database backups bigger; moving them to object storage would be
   the next step if that ever matters. They aren't in the CSV export.
 - **Calendar events are always one hour.** Interviews have no stored
-  duration. Changes don't sync on their own; download the file again.
+  duration. A downloaded file doesn't sync; subscribe in Settings for that.
+  How often a subscribed calendar refreshes is up to the calendar app (Google
+  Calendar can take hours), and the API must be reachable from the internet.
 - **Not deployed yet.** The Railway deploy is on hold while Railway has new
   signups paused (see the roadmap).
