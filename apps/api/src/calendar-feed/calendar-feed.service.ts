@@ -1,16 +1,8 @@
-import { createHash, randomBytes } from "node:crypto";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { CalendarFeedTokenSchema, type CalendarFeedCreated } from "@job-tracker/types";
+import { generateUrlToken, hashToken } from "../common/crypto/token-hash";
 import { InterviewsService } from "../interviews/interviews.service";
 import { CalendarFeedRepository } from "./calendar-feed.repository";
-
-/**
- * SHA-256 rather than argon2: the token is 256 random bits, so a slow hash
- * adds nothing, and a deterministic one can be looked up by its unique index.
- */
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
 
 @Injectable()
 export class CalendarFeedService {
@@ -22,7 +14,7 @@ export class CalendarFeedService {
   /** Creates the subscription token, replacing any earlier one. The plain token is returned only here. */
   async create(userId: string, now: Date = new Date()): Promise<CalendarFeedCreated> {
     await this.assertUserExists(userId);
-    const token = randomBytes(32).toString("base64url");
+    const token = generateUrlToken();
     await this.repository.setToken(userId, hashToken(token), now);
     return { token, createdAt: now.toISOString() };
   }
