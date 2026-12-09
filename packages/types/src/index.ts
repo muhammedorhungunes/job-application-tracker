@@ -10,3 +10,4 @@ export * from "./contact";
 export * from "./follow-up";
 export * from "./attachment";
 export * from "./calendar-feed";
+export * from "./account";

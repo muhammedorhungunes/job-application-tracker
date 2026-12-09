@@ -25,6 +25,7 @@ import {
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { AppConfigService } from "../config/app-config.service";
+import { clearAuthCookies } from "./auth-cookies";
 import { AuthService } from "./auth.service";
 import { AccessTokenGuard } from "./guards/access-token.guard";
 import { RefreshTokenGuard } from "./guards/refresh-token.guard";
@@ -78,7 +79,7 @@ export class AuthController {
   @UseGuards(RefreshTokenGuard)
   async logout(@CurrentUser() payload: RefreshTokenPayload, @Res({ passthrough: true }) res: Response): Promise<void> {
     await this.authService.logout(payload);
-    this.clearAuthCookies(res);
+    clearAuthCookies(res);
   }
 
   /** Always 202 with the same body, so the response doesn't reveal whether the e-mail has an account. */
@@ -118,10 +119,5 @@ export class AuthController {
       maxAge: parseDurationMs(tokens.refreshTokenTtl),
       path: "/auth",
     });
-  }
-
-  private clearAuthCookies(res: Response): void {
-    res.clearCookie("access_token");
-    res.clearCookie("refresh_token", { path: "/auth" });
   }
 }
