@@ -174,6 +174,11 @@ export class AuthService {
     }
   }
 
+  /** False for unknown and deleted users (the soft-delete extension filters them). */
+  async isActiveUser(userId: string): Promise<boolean> {
+    return this.authRepository.userExists(userId);
+  }
+
   verifyAccessToken(token: string): AccessTokenPayload {
     return this.jwtService.verify<AccessTokenPayload>(token, {
       secret: this.config.jwtAccessSecret,

@@ -269,6 +269,21 @@ merged. The deploy stays the one open Phase 1 item.
     password and revokes every refresh token in one transaction; unknown,
     expired and used tokens are the same 400. The user then logs in again
     (no auto-login). No new libraries.
+- **Data export and account deletion**
+  - **Status (2026-12-10):** done on `feat/account-export-delete`. Settings
+    has "Your data" and "Delete account". `GET /account/export` downloads one
+    JSON file (`format: "job-tracker-export"`, `version: 1`) with the user's
+    profile and settings and every application, archived ones included
+    (`archivedAt`), with history, interviews, contacts, follow-ups and
+    attachment metadata; removed child rows, secrets and file contents are
+    left out (user's decision: files stay downloadable one by one).
+    `DELETE /account` needs the password (a wrong one is 403, so the web app
+    doesn't treat it as a lost session) and, in one transaction, soft-deletes
+    and anonymises the user (user's decision: no hard delete), soft-deletes
+    every active application and AI parse, clears the calendar feed and reset
+    tokens and revokes every session. The e-mail can register again.
+    `AccessTokenGuard` now also checks that the user still exists, so an
+    access token stops working at once. No schema change, no new libraries.
 
 ## Out of scope until explicitly requested
 

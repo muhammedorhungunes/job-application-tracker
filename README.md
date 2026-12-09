@@ -237,6 +237,16 @@ makes older links and queued jobs obsolete, and a two-minute cooldown per
 account limits e-mail spam without a rate-limit library. Resetting signs out
 every session.
 
+**Account deletion is a soft delete that anonymises.** The project keeps
+to soft deletes, so deleting an account sets `deletedAt` on the user and
+their applications instead of removing rows, but it also overwrites the
+e-mail, name and password hash and clears every token, so the e-mail is free
+for a new account and nothing can log in. Every protected request now checks
+that the user still exists (one indexed lookup), because an access token
+would otherwise outlive the account by up to 15 minutes. The data export is
+one versioned JSON file without attachment contents, to keep it small and
+avoid a ZIP library.
+
 **Few dependencies.** New libraries need a reason. Resend is called with
 plain `fetch` instead of its SDK, the charts use no library, and drag and drop
 (`@dnd-kit/core`) was added only after it was agreed on.
@@ -264,6 +274,9 @@ plain `fetch` instead of its SDK, the charts use no library, and drag and drop
   duration. A downloaded file doesn't sync; subscribe in Settings for that.
   How often a subscribed calendar refreshes is up to the calendar app (Google
   Calendar can take hours), and the API must be reachable from the internet.
+- **Deleted accounts' data stays in the database.** Applications, contacts
+  and files of a deleted account are hidden, not erased; a scheduled hard
+  delete would be the next step if that is needed.
 - **No rate limit per IP.** The password reset cooldown is per account; there
   is no general request throttling yet.
 - **Not deployed yet.** The Railway deploy is on hold while Railway has new
