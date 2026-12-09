@@ -90,7 +90,14 @@ model User {
   calendarFeedTokenHash String?   @unique
   calendarFeedCreatedAt DateTime?
 
-  applications     Application[]
+  // Password reset: SHA-256 of the one-time token from the e-mailed link.
+  // RequestedAt drives the resend cooldown and marks which queued e-mail job
+  // is current; the token itself is created by that job, not the request.
+  passwordResetTokenHash   String?   @unique
+  passwordResetExpiresAt   DateTime?
+  passwordResetRequestedAt DateTime?
+
+  applications    Application[]
   refreshTokens    RefreshToken[]
   jobPostingParses JobPostingParse[]
 

@@ -12,10 +12,13 @@ import {
   SEND_DIGEST_JOB,
   SEND_FOLLOW_UP_DIGEST_JOB,
   SEND_INTERVIEW_REMINDER_JOB,
+  SEND_PASSWORD_RESET_JOB,
   SendDigestJobDataSchema,
   SendFollowUpDigestJobDataSchema,
   SendInterviewReminderJobDataSchema,
+  SendPasswordResetJobDataSchema,
 } from "./notifications.constants";
+import { PasswordResetEmailService } from "./password-reset-email.service";
 import { RemindersService } from "./reminders.service";
 
 @Processor(REMINDERS_QUEUE)
@@ -26,6 +29,7 @@ export class RemindersProcessor extends WorkerHost {
     private readonly remindersService: RemindersService,
     private readonly interviewRemindersService: InterviewRemindersService,
     private readonly followUpRemindersService: FollowUpRemindersService,
+    private readonly passwordResetEmailService: PasswordResetEmailService,
   ) {
     super();
   }
@@ -53,6 +57,11 @@ export class RemindersProcessor extends WorkerHost {
       case SEND_INTERVIEW_REMINDER_JOB:
         await this.runSend(job, SendInterviewReminderJobDataSchema, (data) =>
           this.interviewRemindersService.send(data, new Date()),
+        );
+        return;
+      case SEND_PASSWORD_RESET_JOB:
+        await this.runSend(job, SendPasswordResetJobDataSchema, (data) =>
+          this.passwordResetEmailService.send(data, new Date()),
         );
         return;
       default:

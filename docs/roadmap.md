@@ -256,6 +256,19 @@ merged. The deploy stays the one open Phase 1 item.
     name and one-hour refresh hints. The URL points straight at the API (no
     web proxy, no cookies involved). The board links to it next to "Download
     all". No new libraries.
+- **Password reset**
+  - **Status (2026-12-09):** done on `feat/password-reset`. "Forgot
+    password?" on the login page leads to `/forgot-password`;
+    `POST /auth/forgot-password` always returns 202 (no account enumeration)
+    and, at most every 2 minutes per account, records the request and queues
+    a `send-password-reset` job on the reminders queue. The job creates a
+    256-bit token (only its SHA-256 is stored, in new `User` columns), so no
+    secret is kept in Redis, and e-mails `WEB_ORIGIN/reset-password?token=…`.
+    The link works once and expires after `PASSWORD_RESET_TTL_MINUTES` (60);
+    a newer request replaces it. `POST /auth/reset-password` sets the new
+    password and revokes every refresh token in one transaction; unknown,
+    expired and used tokens are the same 400. The user then logs in again
+    (no auto-login). No new libraries.
 
 ## Out of scope until explicitly requested
 

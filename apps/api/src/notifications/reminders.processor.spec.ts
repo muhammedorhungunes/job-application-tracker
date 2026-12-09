@@ -3,6 +3,7 @@ import { UnrecoverableError, type Job } from "bullmq";
 import { EmailSendError } from "./email/email-sender";
 import { FollowUpRemindersService } from "./follow-up-reminders.service";
 import { InterviewRemindersService } from "./interview-reminders.service";
+import { PasswordResetEmailService } from "./password-reset-email.service";
 import { RemindersProcessor } from "./reminders.processor";
 import { RemindersService } from "./reminders.service";
 
@@ -11,6 +12,7 @@ describe("RemindersProcessor", () => {
   let service: { enqueueDigests: jest.Mock; sendDigest: jest.Mock };
   let interviewService: { enqueueDue: jest.Mock; send: jest.Mock };
   let followUpService: { enqueueDue: jest.Mock; send: jest.Mock };
+  let passwordResetService: { send: jest.Mock };
 
   const fakeJob = (name: string, data: unknown): Job<unknown> =>
     ({ name, data, attemptsMade: 0, opts: { attempts: 3 } }) as Job<unknown>;
@@ -20,12 +22,14 @@ describe("RemindersProcessor", () => {
     service = { enqueueDigests: jest.fn(), sendDigest: jest.fn() };
     interviewService = { enqueueDue: jest.fn(), send: jest.fn() };
     followUpService = { enqueueDue: jest.fn(), send: jest.fn() };
+    passwordResetService = { send: jest.fn() };
     const module = await Test.createTestingModule({
       providers: [
         RemindersProcessor,
         { provide: RemindersService, useValue: service },
         { provide: InterviewRemindersService, useValue: interviewService },
         { provide: FollowUpRemindersService, useValue: followUpService },
+        { provide: PasswordResetEmailService, useValue: passwordResetService },
       ],
     }).compile();
     processor = module.get(RemindersProcessor);
@@ -35,6 +39,19 @@ describe("RemindersProcessor", () => {
     await processor.process(fakeJob("scan", undefined));
     expect(service.enqueueDigests).toHaveBeenCalledWith(expect.any(Date));
     expect(followUpService.enqueueDue).toHaveBeenCalledWith(service.enqueueDigests.mock.calls[0][0]);
+  });
+
+  it("sends a password reset e-mail with validated job data", async () => {
+    const data = { userId: "user-1", requestedAt: "2026-12-09T10:00:00.000Z" };
+    await processor.process(fakeJob("send-password-reset", data));
+    expect(passwordResetService.send).toHaveBeenCalledWith(data, expect.any(Date));
+  });
+
+  it("fails without retry on invalid password reset data", async () => {
+    await expect(processor.process(fakeJob("send-password-reset", { userId: "user-1" }))).rejects.toBeInstanceOf(
+      UnrecoverableError,
+    );
+    expect(passwordResetService.send).not.toHaveBeenCalled();
   });
 
   it("sends a follow-up digest with validated job data", async () => {

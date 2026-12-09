@@ -12,11 +12,15 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import {
+  ForgotPasswordInputSchema,
   LoginInputSchema,
   RegisterInputSchema,
+  ResetPasswordInputSchema,
   type AuthUser,
+  type ForgotPasswordInput,
   type LoginInput,
   type RegisterInput,
+  type ResetPasswordInput,
 } from "@job-tracker/types";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -75,6 +79,22 @@ export class AuthController {
   async logout(@CurrentUser() payload: RefreshTokenPayload, @Res({ passthrough: true }) res: Response): Promise<void> {
     await this.authService.logout(payload);
     this.clearAuthCookies(res);
+  }
+
+  /** Always 202 with the same body, so the response doesn't reveal whether the e-mail has an account. */
+  @Post("forgot-password")
+  @HttpCode(HttpStatus.ACCEPTED)
+  @UsePipes(new ZodValidationPipe(ForgotPasswordInputSchema))
+  async forgotPassword(@Body() body: ForgotPasswordInput): Promise<{ ok: true }> {
+    await this.authService.requestPasswordReset(body);
+    return { ok: true };
+  }
+
+  @Post("reset-password")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UsePipes(new ZodValidationPipe(ResetPasswordInputSchema))
+  async resetPassword(@Body() body: ResetPasswordInput): Promise<void> {
+    await this.authService.resetPassword(body);
   }
 
   @Get("me")
