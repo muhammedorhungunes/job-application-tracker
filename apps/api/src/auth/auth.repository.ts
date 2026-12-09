@@ -14,6 +14,11 @@ export class AuthRepository {
     return this.prisma.client.user.findFirst({ where: { id } });
   }
 
+  async userExists(id: string): Promise<boolean> {
+    const user = await this.prisma.client.user.findFirst({ where: { id }, select: { id: true } });
+    return user !== null;
+  }
+
   createUser(data: { email: string; passwordHash: string; name: string }) {
     return this.prisma.client.user.create({ data });
   }
