@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { CalendarFeedCreatedSchema, UserSettingsSchema } from "@job-tracker/types";
 import { ApiError } from "@/lib/api-client";
+import { parseDeleteAccountForm } from "@/lib/account";
 import { formStateFromZodError, type FormState } from "@/lib/form-state";
-import { serverApiFetch } from "@/lib/session";
+import { clearAuthCookies, serverApiFetch } from "@/lib/session";
 import { parseSettingsForm } from "@/lib/settings-form";
 
 export async function updateSettings(_state: FormState, formData: FormData): Promise<FormState> {
@@ -50,4 +52,25 @@ export async function createCalendarFeed(_state: CalendarFeedState): Promise<Cal
 export async function deleteCalendarFeed(): Promise<void> {
   await serverApiFetch("/calendar-feed", z.undefined(), { method: "DELETE" });
   revalidatePath("/settings");
+}
+
+/** Deletes the account after checking the password; the session ends here too. */
+export async function deleteAccount(_state: FormState, formData: FormData): Promise<FormState> {
+  const parsed = parseDeleteAccountForm(formData);
+  if ("state" in parsed) {
+    return parsed.state;
+  }
+
+  try {
+    await serverApiFetch("/account", z.undefined(), { method: "DELETE", body: JSON.stringify(parsed.data) });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 403) {
+      return { fieldErrors: { password: ["Wrong password"] } };
+    }
+    return { error: "Something went wrong. Please try again." };
+  }
+
+  await clearAuthCookies();
+  redirect("/login?deleted=1");
 }
