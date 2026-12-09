@@ -227,6 +227,16 @@ stored: the link is shown once, and a lost link is replaced, which revokes
 the old one. A fast hash is enough for a random token of that size, and it
 can be looked up through a unique index.
 
+**Password reset without a secret in the queue.** "Forgot password?" e-mails
+a one-time link that works for an hour (`PASSWORD_RESET_TTL_MINUTES`).
+`POST /auth/forgot-password` always answers 202, so it doesn't reveal which
+e-mails have accounts, and only records the request; the BullMQ job creates
+the token and sends the e-mail, so the raw token never sits in Redis. Only
+its SHA-256 is stored (same reasoning as the calendar feed). A newer request
+makes older links and queued jobs obsolete, and a two-minute cooldown per
+account limits e-mail spam without a rate-limit library. Resetting signs out
+every session.
+
 **Few dependencies.** New libraries need a reason. Resend is called with
 plain `fetch` instead of its SDK, the charts use no library, and drag and drop
 (`@dnd-kit/core`) was added only after it was agreed on.
@@ -254,5 +264,7 @@ plain `fetch` instead of its SDK, the charts use no library, and drag and drop
   duration. A downloaded file doesn't sync; subscribe in Settings for that.
   How often a subscribed calendar refreshes is up to the calendar app (Google
   Calendar can take hours), and the API must be reachable from the internet.
+- **No rate limit per IP.** The password reset cooldown is per account; there
+  is no general request throttling yet.
 - **Not deployed yet.** The Railway deploy is on hold while Railway has new
   signups paused (see the roadmap).
