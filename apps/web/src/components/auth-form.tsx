@@ -37,6 +37,11 @@ export function AuthForm({
           required
         />
       </FormField>
+      {!isRegister && (
+        <Link href="/forgot-password" className="-mt-2 self-end text-sm text-muted-foreground underline">
+          Forgot password?
+        </Link>
+      )}
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       <Button type="submit" disabled={pending}>
         {pending ? "Please wait..." : isRegister ? "Create account" : "Log in"}
