@@ -27,6 +27,8 @@ export const envSchema = z
     // within the lead time. Times are shown in the user's time zone.
     INTERVIEW_REMINDER_CRON: z.string().min(1).default("0 * * * *"),
     INTERVIEW_REMINDER_LEAD_HOURS: z.coerce.number().int().positive().default(24),
+    // How long an e-mailed password reset link works.
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === "production" && !env.RESEND_API_KEY) {

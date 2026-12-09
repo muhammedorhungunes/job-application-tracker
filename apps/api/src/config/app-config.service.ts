@@ -86,6 +86,10 @@ export class AppConfigService {
     return this.config.get("INTERVIEW_REMINDER_LEAD_HOURS", { infer: true });
   }
 
+  get passwordResetTtlMinutes(): number {
+    return this.config.get("PASSWORD_RESET_TTL_MINUTES", { infer: true });
+  }
+
   /** Cookie attributes differ between dev (same-site localhost) and prod.
    * The browser never receives these cookies directly — the web app's server
    * re-issues them on its own origin (apps/web/src/lib/auth-cookies.ts) — so

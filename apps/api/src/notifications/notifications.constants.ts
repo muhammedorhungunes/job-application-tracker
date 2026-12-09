@@ -13,6 +13,8 @@ export const INTERVIEW_SCAN_JOB = "interview-scan";
 export const SEND_INTERVIEW_REMINDER_JOB = "send-interview-reminder";
 export const INTERVIEW_SCAN_SCHEDULER_ID = "interview-reminder-scan";
 
+export const SEND_PASSWORD_RESET_JOB = "send-password-reset";
+
 /** Statuses still waiting on the company; offers and closed applications aren't nagged about. */
 export const REMINDABLE_STATUSES = ["APPLIED", "INTERVIEWING"] as const satisfies readonly ApplicationStatus[];
 
@@ -36,3 +38,13 @@ export const SendFollowUpDigestJobDataSchema = z.object({
   digestDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 export type SendFollowUpDigestJobData = z.infer<typeof SendFollowUpDigestJobDataSchema>;
+
+export const SendPasswordResetJobDataSchema = z.object({
+  userId: z.string().min(1),
+  /**
+   * The request this job belongs to. The token is created by the job, so no
+   * secret sits in Redis; a newer request makes this job obsolete.
+   */
+  requestedAt: z.string().datetime(),
+});
+export type SendPasswordResetJobData = z.infer<typeof SendPasswordResetJobDataSchema>;
