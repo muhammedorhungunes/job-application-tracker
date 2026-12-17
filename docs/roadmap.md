@@ -284,6 +284,21 @@ merged. The deploy stays the one open Phase 1 item.
     tokens and revokes every session. The e-mail can register again.
     `AccessTokenGuard` now also checks that the user still exists, so an
     access token stops working at once. No schema change, no new libraries.
+- **Tags**
+  - **Status (2026-12-17):** done on `feat/tags`. Users create their own tags
+    in Settings (name up to 30 characters, unique per user ignoring case; one
+    of eight colors; at most 50 tags) and can rename, recolor or delete them
+    (soft delete; a deleted tag disappears from every application). New
+    `Tag` model with an implicit many-to-many to `Application` (user's
+    decision: a model rather than a text list, so tags have colors and change
+    everywhere at once). CRUD under `/tags`; `GET /tags` includes each tag's
+    count of non-archived applications. Applications take `tagIds` (at most
+    10, only the user's own tags, else 400) on create and update and return
+    `tags`; `GET /applications` takes `tag` (one tag id). The application
+    form has tag checkboxes, and Kanban cards, the detail page and the
+    archive show colored chips; the board's filter bar has a Tag select.
+    The account export lists tags. Not in CSV, not set by the AI parser, no
+    history entries. No new libraries.
 
 ## Out of scope until explicitly requested
 
