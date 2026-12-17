@@ -11,3 +11,4 @@ export * from "./follow-up";
 export * from "./attachment";
 export * from "./calendar-feed";
 export * from "./account";
+export * from "./tag";

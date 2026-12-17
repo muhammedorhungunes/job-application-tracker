@@ -67,6 +67,20 @@ enum SalaryPeriod {
   // Mirrored by hand in packages/types/src/application.ts.
 }
 
+// A fixed palette rather than free hex colors, so the web app can map each
+// one to static Tailwind classes that work in light and dark mode.
+enum TagColor {
+  GRAY
+  RED
+  ORANGE
+  YELLOW
+  GREEN
+  BLUE
+  PURPLE
+  PINK
+  // Mirrored by hand in packages/types/src/tag.ts.
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -98,6 +112,7 @@ model User {
   passwordResetRequestedAt DateTime?
 
   applications    Application[]
+  tags             Tag[]
   refreshTokens    RefreshToken[]
   jobPostingParses JobPostingParse[]
 
@@ -165,6 +180,10 @@ model Application {
   contacts    Contact[]
   followUps   FollowUp[]
   attachments Attachment[]
+  // Implicit many-to-many: the links are part of the application (like a
+  // techStack entry) and are replaced with `set`, not soft-deleted. Deleted
+  // tags are filtered out when reading.
+  tags        Tag[]
 
   @@index([userId])
   @@index([companyId])
@@ -322,5 +341,24 @@ model Attachment {
   deletedAt     DateTime?
 
   @@index([applicationId])
+  @@index([deletedAt])
+}
+
+// A user-defined label ("Dream job", "Referral"). Names are unique per user
+// ignoring case among non-deleted tags; checked in TagsService rather than a
+// constraint, since Prisma can't model a partial unique index.
+model Tag {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     TagColor  @default(GRAY)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  applications Application[]
+
+  @@index([userId])
   @@index([deletedAt])
 }
