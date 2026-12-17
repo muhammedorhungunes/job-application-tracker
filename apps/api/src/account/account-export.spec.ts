@@ -16,6 +16,7 @@ function application(overrides: Partial<AccountExportRow["applications"][number]
     appliedAt: at("2026-11-01T00:00:00.000Z"),
     notes: null,
     techStack: ["TypeScript"],
+    tags: [{ name: "Referral" }],
     location: "Berlin",
     workMode: "HYBRID",
     salaryMin: new Prisma.Decimal("60000"),
@@ -60,6 +61,7 @@ const row: AccountExportRow = {
   staleDays: null,
   interviewRemindersEnabled: false,
   followUpRemindersEnabled: true,
+  tags: [{ name: "Referral", color: "GREEN" }],
   applications: [application()],
 };
 
@@ -104,6 +106,13 @@ describe("toAccountExport", () => {
       sizeBytes: 1234,
       createdAt: "2026-11-02T13:00:00.000Z",
     });
+  });
+
+  it("lists the user's tags and each application's tag names", () => {
+    const result = toAccountExport(row, now);
+
+    expect(result.tags).toEqual([{ name: "Referral", color: "GREEN" }]);
+    expect(result.applications[0]!.tags).toEqual(["Referral"]);
   });
 
   it("marks archived applications with their archive date", () => {

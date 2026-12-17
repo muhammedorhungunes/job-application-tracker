@@ -16,6 +16,7 @@ const exportSelect = {
   staleDays: true,
   interviewRemindersEnabled: true,
   followUpRemindersEnabled: true,
+  tags: { where: { deletedAt: null }, orderBy: { name: "asc" }, select: { name: true, color: true } },
   applications: {
     orderBy: { createdAt: "asc" },
     select: {
@@ -28,6 +29,7 @@ const exportSelect = {
       appliedAt: true,
       notes: true,
       techStack: true,
+      tags: { where: { deletedAt: null }, orderBy: { name: "asc" }, select: { name: true } },
       location: true,
       workMode: true,
       salaryMin: true,
@@ -94,8 +96,9 @@ export class AccountRepository {
   /**
    * Soft-deletes the account, all at once: the user row is anonymised (which
    * frees the e-mail for a new registration) and its secrets cleared, every
-   * application not yet archived and every AI parse gets `deletedAt` (child
-   * rows are hidden with their application), and every session is revoked.
+   * application not yet archived, every AI parse and every tag gets
+   * `deletedAt` (child rows are hidden with their application), and every
+   * session is revoked.
    */
   async softDeleteAccount(userId: string, now: Date): Promise<void> {
     await this.prisma.client.$transaction([
@@ -115,6 +118,7 @@ export class AccountRepository {
       }),
       this.prisma.client.application.updateMany({ where: { userId, deletedAt: null }, data: { deletedAt: now } }),
       this.prisma.client.jobPostingParse.updateMany({ where: { userId, deletedAt: null }, data: { deletedAt: now } }),
+      this.prisma.client.tag.updateMany({ where: { userId, deletedAt: null }, data: { deletedAt: now } }),
       this.prisma.client.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } }),
     ]);
   }

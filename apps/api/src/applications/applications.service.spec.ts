@@ -30,6 +30,7 @@ describe("ApplicationsService", () => {
     updatedAt: new Date("2026-09-02T00:00:00.000Z"),
     deletedAt: null,
     company: { id: "company-1", name: "Acme Inc" },
+    tags: [{ id: "tag-1", name: "Remote", color: "GREEN" }],
   };
 
   const salaryRow: ApplicationWithCompany = {
@@ -59,6 +60,7 @@ describe("ApplicationsService", () => {
           useValue: {
             findManyByUserId: jest.fn(),
             findTechStacksByUserId: jest.fn(),
+            findOwnedTagIds: jest.fn(),
             createApplication: jest.fn(),
             createApplications: jest.fn(),
             findDuplicateKeyFieldsByUserId: jest.fn().mockResolvedValue([]),
@@ -146,6 +148,7 @@ describe("ApplicationsService", () => {
         search: undefined,
         statuses: undefined,
         tech: undefined,
+        tagId: undefined,
         workMode: undefined,
         dateFrom: undefined,
         dateBefore: undefined,
@@ -190,6 +193,17 @@ describe("ApplicationsService", () => {
       expect(applicationsRepository.findManyByUserId).toHaveBeenCalledWith(
         "user-1",
         expect.objectContaining({ search: "acme", statuses: ["APPLIED", "OFFER"], tech: "React", workMode: "REMOTE" }),
+      );
+    });
+
+    it("passes the tag filter through as a tag id", async () => {
+      applicationsRepository.findManyByUserId.mockResolvedValue([]);
+
+      await applicationsService.findAllForUser("user-1", { tag: "tag-1" });
+
+      expect(applicationsRepository.findManyByUserId).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({ tagId: "tag-1" }),
       );
     });
 
@@ -242,6 +256,7 @@ describe("ApplicationsService", () => {
           createdAt: "2026-09-01T00:00:00.000Z",
           updatedAt: "2026-09-02T00:00:00.000Z",
           company: { id: "company-1", name: "Acme Inc" },
+          tags: [{ id: "tag-1", name: "Remote", color: "GREEN" }],
         },
       ]);
     });
@@ -433,6 +448,43 @@ describe("ApplicationsService", () => {
       );
     });
 
+    it("connects the user's tags", async () => {
+      applicationsRepository.findOwnedTagIds.mockResolvedValue(["tag-1", "tag-2"]);
+      applicationsRepository.findCompanyByName.mockResolvedValue(fakeCompany);
+      applicationsRepository.createApplication.mockResolvedValue(fakeRow);
+
+      await applicationsService.create("user-1", { ...input, tagIds: ["tag-1", "tag-2"] });
+
+      expect(applicationsRepository.findOwnedTagIds).toHaveBeenCalledWith("user-1", ["tag-1", "tag-2"]);
+      expect(applicationsRepository.createApplication).toHaveBeenCalledWith(
+        expect.objectContaining({ tags: { connect: [{ id: "tag-1" }, { id: "tag-2" }] } }),
+      );
+    });
+
+    it("rejects a tag that isn't the user's before creating anything", async () => {
+      applicationsRepository.findOwnedTagIds.mockResolvedValue(["tag-1"]);
+
+      const error = await applicationsService.create("user-1", { ...input, tagIds: ["tag-1", "tag-9"] }).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).getResponse()).toEqual({
+        formErrors: [],
+        fieldErrors: { tagIds: ["Unknown tag; reload the page and try again"] },
+      });
+      expect(applicationsRepository.createCompany).not.toHaveBeenCalled();
+      expect(applicationsRepository.createApplication).not.toHaveBeenCalled();
+    });
+
+    it("doesn't look up or connect tags when none are given", async () => {
+      applicationsRepository.findCompanyByName.mockResolvedValue(fakeCompany);
+      applicationsRepository.createApplication.mockResolvedValue(fakeRow);
+
+      await applicationsService.create("user-1", input);
+
+      expect(applicationsRepository.findOwnedTagIds).not.toHaveBeenCalled();
+      expect(applicationsRepository.createApplication).toHaveBeenCalledWith(expect.not.objectContaining({ tags: expect.anything() }));
+    });
+
     it("records the initial status as the first history entry", async () => {
       applicationsRepository.findCompanyByName.mockResolvedValue(fakeCompany);
       applicationsRepository.createApplication.mockResolvedValue(fakeRow);
@@ -621,6 +673,7 @@ describe("ApplicationsService", () => {
         createdAt: "2026-09-01T00:00:00.000Z",
         updatedAt: "2026-09-02T00:00:00.000Z",
         company: { id: "company-1", name: "Acme Inc" },
+        tags: [{ id: "tag-1", name: "Remote", color: "GREEN" }],
       });
     });
   });
@@ -788,6 +841,34 @@ describe("ApplicationsService", () => {
         salaryCurrency: null,
         salaryPeriod: null,
       });
+    });
+
+    it("replaces the tags with `set` when tagIds is sent", async () => {
+      applicationsRepository.findByIdForUser.mockResolvedValue(fakeRow);
+      applicationsRepository.findOwnedTagIds.mockResolvedValue(["tag-2"]);
+      applicationsRepository.updateApplication.mockResolvedValue(fakeRow);
+
+      await applicationsService.update("user-1", "app-1", { tagIds: ["tag-2"] });
+
+      expect(applicationsRepository.updateApplication).toHaveBeenCalledWith("app-1", { tags: { set: [{ id: "tag-2" }] } });
+    });
+
+    it("removes every tag for an empty tagIds", async () => {
+      applicationsRepository.findByIdForUser.mockResolvedValue(fakeRow);
+      applicationsRepository.updateApplication.mockResolvedValue({ ...fakeRow, tags: [] });
+
+      await applicationsService.update("user-1", "app-1", { tagIds: [] });
+
+      expect(applicationsRepository.findOwnedTagIds).not.toHaveBeenCalled();
+      expect(applicationsRepository.updateApplication).toHaveBeenCalledWith("app-1", { tags: { set: [] } });
+    });
+
+    it("rejects a tag that isn't the user's without updating", async () => {
+      applicationsRepository.findByIdForUser.mockResolvedValue(fakeRow);
+      applicationsRepository.findOwnedTagIds.mockResolvedValue([]);
+
+      await expect(applicationsService.update("user-1", "app-1", { tagIds: ["tag-9"] })).rejects.toThrow(BadRequestException);
+      expect(applicationsRepository.updateApplication).not.toHaveBeenCalled();
     });
 
     it("returns the updated application mapped into the API shape", async () => {
