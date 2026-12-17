@@ -4,7 +4,7 @@ import { ApplicationFilters } from "./application-filters";
 
 describe("ApplicationFilters", () => {
   it("is a GET form back to the board", () => {
-    render(<ApplicationFilters filters={{}} techOptions={[]} />);
+    render(<ApplicationFilters filters={{}} techOptions={[]} tags={[]} />);
 
     const form = screen.getByRole("search", { name: "Filter applications" });
     expect(form.getAttribute("method")).toBe("get");
@@ -17,6 +17,7 @@ describe("ApplicationFilters", () => {
       <ApplicationFilters
         filters={{ q: "acme", status: ["OFFER"], tech: "Go", workMode: "REMOTE", from: "2026-11-01", to: "2026-11-30" }}
         techOptions={["Go", "React"]}
+        tags={[]}
       />,
     );
 
@@ -30,7 +31,7 @@ describe("ApplicationFilters", () => {
   });
 
   it("offers 'Any' plus each tech option, keeping a selected value that's no longer listed", () => {
-    render(<ApplicationFilters filters={{ tech: "Elixir" }} techOptions={["Go", "React"]} />);
+    render(<ApplicationFilters filters={{ tech: "Elixir" }} techOptions={["Go", "React"]} tags={[]} />);
 
     const tech = screen.getByRole<HTMLSelectElement>("combobox", { name: "Tech" });
     const options = within(tech).getAllByRole<HTMLOptionElement>("option").map((option) => option.textContent);
@@ -39,7 +40,7 @@ describe("ApplicationFilters", () => {
   });
 
   it("offers 'Any' plus each work mode, defaulting to 'Any'", () => {
-    render(<ApplicationFilters filters={{}} techOptions={[]} />);
+    render(<ApplicationFilters filters={{}} techOptions={[]} tags={[]} />);
 
     const workMode = screen.getByRole<HTMLSelectElement>("combobox", { name: "Work mode" });
     const options = within(workMode).getAllByRole<HTMLOptionElement>("option").map((option) => option.textContent);
@@ -52,6 +53,7 @@ describe("ApplicationFilters", () => {
       <ApplicationFilters
         filters={{ salaryCurrency: "EUR", salaryPeriod: "MONTH", salaryAtLeast: "4000", salaryAtMost: "5500.50" }}
         techOptions={[]}
+        tags={[]}
       />,
     );
 
@@ -62,5 +64,32 @@ describe("ApplicationFilters", () => {
     const options = within(period).getAllByRole<HTMLOptionElement>("option").map((option) => option.textContent);
     expect(options).toEqual(["Any", "year", "month", "hour"]);
     expect(period.value).toBe("MONTH");
+  });
+
+  it("offers a tag select only when the user has tags", () => {
+    const { unmount } = render(<ApplicationFilters filters={{}} techOptions={[]} tags={[]} />);
+    expect(screen.queryByRole("combobox", { name: "Tag" })).toBeNull();
+    unmount();
+
+    render(
+      <ApplicationFilters
+        filters={{ tag: "tag-2" }}
+        techOptions={[]}
+        tags={[
+          { id: "tag-1", name: "Dream job", color: "PINK" },
+          { id: "tag-2", name: "Remote", color: "GREEN" },
+        ]}
+      />,
+    );
+    const select = screen.getByRole<HTMLSelectElement>("combobox", { name: "Tag" });
+    const options = within(select).getAllByRole<HTMLOptionElement>("option").map((option) => option.textContent);
+    expect(options).toEqual(["Any", "Dream job", "Remote"]);
+    expect(select.value).toBe("tag-2");
+  });
+
+  it("keeps a deleted tag from an old link selected", () => {
+    render(<ApplicationFilters filters={{ tag: "gone" }} techOptions={[]} tags={[]} />);
+
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Tag" }).value).toBe("gone");
   });
 });

@@ -3,6 +3,7 @@ import { ActivityTypeSchema } from "./activity";
 import { ApplicationStatusSchema, SalaryPeriodSchema, WorkModeSchema } from "./application";
 import { AttachmentKindSchema } from "./attachment";
 import { InterviewKindSchema } from "./interview";
+import { TagColorSchema } from "./tag";
 
 /** Account deletion asks for the password again, so an open session alone can't delete. */
 export const DeleteAccountInputSchema = z.object({
@@ -32,6 +33,8 @@ export const AccountExportSchema = z.object({
       followUpRemindersEnabled: z.boolean(),
     }),
   }),
+  /** The user's tags, sorted by name; deleted ones are left out. */
+  tags: z.array(z.object({ name: z.string(), color: TagColorSchema })),
   applications: z.array(
     z.object({
       id: z.string(),
@@ -43,6 +46,8 @@ export const AccountExportSchema = z.object({
       appliedAt: isoDateTime.nullable(),
       notes: z.string().nullable(),
       techStack: z.array(z.string()),
+      /** Names of the tags above, sorted. */
+      tags: z.array(z.string()),
       location: z.string().nullable(),
       workMode: WorkModeSchema.nullable(),
       salaryMin: z.string().nullable(),

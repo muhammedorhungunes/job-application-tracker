@@ -6,11 +6,13 @@ import {
   SalaryPeriodValues,
   WorkModeValues,
   type Application,
+  type Tag,
 } from "@job-tracker/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField } from "@/components/form-field";
+import { TagPicker } from "@/components/tag-picker";
 import { amountToInput, formatTechStack, isoToDateInput } from "@/lib/application-form";
 import { formatStatus, formatWorkMode, SALARY_PERIOD_LABELS } from "@/lib/format";
 import { initialFormState, type FormState } from "@/lib/form-state";
@@ -25,12 +27,15 @@ export function ApplicationForm({
   application,
   initialValues,
   submitLabel,
+  tags = [],
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   application?: Application;
   /** Pre-filled values for a new application (e.g. extracted from a pasted posting). */
   initialValues?: Partial<Record<string, string>>;
   submitLabel: string;
+  /** The user's tags to choose from. */
+  tags?: Tag[];
 }) {
   const [state, formAction, pending] = useActionState(action, initialFormState);
 
@@ -167,6 +172,11 @@ export function ApplicationForm({
           defaultValue={value("techStack", formatTechStack(application?.techStack ?? []))}
         />
       </FormField>
+      <TagPicker
+        tags={tags}
+        defaultSelected={application?.tags.map((tag) => tag.id) ?? []}
+        errors={errors("tagIds")}
+      />
       <FormField id="notes" label="Notes" errors={errors("notes")}>
         <Textarea id="notes" name="notes" defaultValue={value("notes", application?.notes ?? "")} />
       </FormField>

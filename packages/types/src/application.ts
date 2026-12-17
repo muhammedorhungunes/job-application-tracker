@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TagIdsSchema, TagSchema } from "./tag";
 
 /**
  * Mirrors prisma/schema.prisma's `ApplicationStatus` enum by hand — Prisma
@@ -106,6 +107,8 @@ export const ApplicationSchema = z.object({
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
   company: CompanySummarySchema,
+  /** Sorted by name; deleted tags are left out. */
+  tags: z.array(TagSchema),
 });
 export type Application = z.infer<typeof ApplicationSchema>;
 
@@ -138,6 +141,7 @@ export const CreateApplicationInputSchema = z
     salaryMax: MoneySchema.optional(),
     salaryCurrency: CurrencySchema.optional(),
     salaryPeriod: SalaryPeriodSchema.optional(),
+    tagIds: TagIdsSchema.optional(),
   })
   .superRefine(addSalaryIssues);
 export type CreateApplicationInput = z.infer<typeof CreateApplicationInputSchema>;
@@ -145,7 +149,7 @@ export type CreateApplicationInput = z.infer<typeof CreateApplicationInputSchema
 /**
  * Input for a partial update (PATCH). Every field is optional so the client
  * only sends what changed. Every field except `position`, `companyName`,
- * `status` and `techStack` is also `.nullable()` (unlike in create) so a client can explicitly clear a
+ * `status`, `techStack` and `tagIds` is also `.nullable()` (unlike in create) so a client can explicitly clear a
  * previously-set value by sending `null` — omitting a key leaves it
  * untouched, which zod represents by the key being absent after parsing (see
  * ApplicationsService.update, which checks `"field" in input`).
@@ -167,6 +171,8 @@ export const UpdateApplicationInputSchema = z
     salaryMax: MoneySchema.nullable().optional(),
     salaryCurrency: CurrencySchema.nullable().optional(),
     salaryPeriod: SalaryPeriodSchema.nullable().optional(),
+    // Not nullable, like techStack: an empty array removes every tag.
+    tagIds: TagIdsSchema.optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: "Provide at least one field to update" })
   .superRefine((data, ctx) => {
@@ -205,6 +211,8 @@ export const ApplicationListQuerySchema = z
     /** Exact tech stack entry (case-sensitive). */
     tech: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(50).optional()),
     workMode: z.preprocess(emptyToUndefined, WorkModeSchema.optional()),
+    /** A tag id; applications carrying that tag. */
+    tag: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
     from: z.preprocess(emptyToUndefined, DateOnlySchema.optional()),
     to: z.preprocess(emptyToUndefined, DateOnlySchema.optional()),
     /** Exact match; on their own they filter by currency / period only. */

@@ -22,6 +22,7 @@ const archived: ArchivedApplication = {
   updatedAt: "2026-11-10T00:00:00.000Z",
   archivedAt: "2026-11-10T00:00:00.000Z",
   company: { id: "c-1", name: "Acme" },
+  tags: [],
 };
 
 describe("ArchivedList", () => {

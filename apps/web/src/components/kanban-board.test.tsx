@@ -23,6 +23,7 @@ function application(overrides: Partial<Application> & Pick<Application, "id" | 
     createdAt: "2026-09-01T00:00:00.000Z",
     updatedAt: "2026-09-01T00:00:00.000Z",
     company: { id: "company-1", name: "Acme Inc" },
+    tags: [],
     ...overrides,
   };
 }
@@ -77,5 +78,28 @@ describe("KanbanBoard", () => {
 
     const without = screen.getByRole("link", { name: /frontend engineer/i });
     expect(without.querySelectorAll("p")).toHaveLength(3);
+  });
+
+  it("shows a card's tags", () => {
+    render(
+      <KanbanBoard
+        applications={[
+          application({
+            id: "a",
+            position: "Backend Engineer",
+            tags: [
+              { id: "t1", name: "Dream job", color: "PINK" },
+              { id: "t2", name: "Remote", color: "GREEN" },
+            ],
+          }),
+          application({ id: "b", position: "Frontend Engineer" }),
+        ]}
+      />,
+    );
+
+    const tagged = screen.getByRole("link", { name: /backend engineer/i });
+    const chips = within(within(tagged).getByRole("list", { name: "Tags" })).getAllByRole("listitem");
+    expect(chips.map((chip) => chip.textContent)).toEqual(["Dream job", "Remote"]);
+    expect(within(screen.getByRole("link", { name: /frontend engineer/i })).queryByRole("list")).toBeNull();
   });
 });

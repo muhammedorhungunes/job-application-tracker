@@ -3,9 +3,13 @@ import { Prisma, type ApplicationStatus, type Company, type SalaryPeriod, type W
 import { PrismaService } from "../prisma/prisma.service";
 import type { StatsRow } from "./application-stats";
 
-const withCompany = { company: { select: { id: true, name: true } } } satisfies Prisma.ApplicationInclude;
+const withCompany = {
+  company: { select: { id: true, name: true } },
+  // Nested reads bypass the soft-delete extension, so deleted tags are filtered here.
+  tags: { where: { deletedAt: null }, orderBy: [{ name: "asc" }, { id: "asc" }], select: { id: true, name: true, color: true } },
+} satisfies Prisma.ApplicationInclude;
 
-/** Row shape returned when an application is fetched/created with its company attached. */
+/** Row shape returned when an application is fetched/created with its company and tags attached. */
 export type ApplicationWithCompany = Prisma.ApplicationGetPayload<{ include: typeof withCompany }>;
 
 const activityFields = {
@@ -24,6 +28,7 @@ export type ApplicationListFilter = {
   search?: string;
   statuses?: ApplicationStatus[];
   tech?: string;
+  tagId?: string;
   workMode?: WorkMode;
   /** Inclusive lower / exclusive upper bound on appliedAt, falling back to createdAt. */
   dateFrom?: Date;
@@ -46,6 +51,12 @@ export class ApplicationsRepository {
       orderBy: { createdAt: "desc" },
       include: withCompany,
     });
+  }
+
+  /** Which of these ids are the user's non-deleted tags. */
+  async findOwnedTagIds(userId: string, tagIds: string[]): Promise<string[]> {
+    const rows = await this.prisma.client.tag.findMany({ where: { userId, id: { in: tagIds } }, select: { id: true } });
+    return rows.map((row) => row.id);
   }
 
   findTechStacksByUserId(userId: string): Promise<{ techStack: string[] }[]> {
@@ -229,6 +240,7 @@ function toWhere(filter: ApplicationListFilter): Prisma.ApplicationWhereInput {
   return {
     ...(filter.statuses ? { status: { in: filter.statuses } } : {}),
     ...(filter.tech ? { techStack: { has: filter.tech } } : {}),
+    ...(filter.tagId ? { tags: { some: { id: filter.tagId, deletedAt: null } } } : {}),
     ...(filter.workMode ? { workMode: filter.workMode } : {}),
     ...(filter.salaryCurrency ? { salaryCurrency: filter.salaryCurrency } : {}),
     ...(filter.salaryPeriod ? { salaryPeriod: filter.salaryPeriod } : {}),

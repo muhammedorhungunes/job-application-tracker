@@ -22,6 +22,7 @@ export function toAccountExport(row: AccountExportRow, now: Date): AccountExport
         followUpRemindersEnabled: row.followUpRemindersEnabled,
       },
     },
+    tags: row.tags,
     applications: row.applications.map((app) => {
       const contactIds = new Set(app.contacts.map((contact) => contact.id));
       return {
@@ -34,6 +35,7 @@ export function toAccountExport(row: AccountExportRow, now: Date): AccountExport
         appliedAt: isoOrNull(app.appliedAt),
         notes: app.notes,
         techStack: app.techStack,
+        tags: app.tags.map((tag) => tag.name),
         location: app.location,
         workMode: app.workMode,
         salaryMin: app.salaryMin?.toFixed(2) ?? null,

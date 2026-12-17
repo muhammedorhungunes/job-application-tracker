@@ -247,6 +247,15 @@ would otherwise outlive the account by up to 15 minutes. The data export is
 one versioned JSON file without attachment contents, to keep it small and
 avoid a ZIP library.
 
+**Tags are their own model.** Unlike the tech stack (a plain `String[]`),
+tags are a `Tag` table with a fixed color palette, linked to applications
+through an implicit many-to-many relation, so renaming or deleting a tag
+changes it everywhere. Deleting a tag is a soft delete; the links stay in
+the join table and deleted tags are filtered out when reading. The links
+themselves are part of the application and are replaced with `set`, like a
+tech stack entry. Names are unique per user ignoring case, checked in the
+service because Prisma can't model a partial unique index.
+
 **Few dependencies.** New libraries need a reason. Resend is called with
 plain `fetch` instead of its SDK, the charts use no library, and drag and drop
 (`@dnd-kit/core`) was added only after it was agreed on.
@@ -277,6 +286,8 @@ plain `fetch` instead of its SDK, the charts use no library, and drag and drop
 - **Deleted accounts' data stays in the database.** Applications, contacts
   and files of a deleted account are hidden, not erased; a scheduled hard
   delete would be the next step if that is needed.
+- **Tags aren't in the CSV.** The CSV export and import have no tags
+  column, and the board filters by one tag at a time.
 - **No rate limit per IP.** The password reset cooldown is per account; there
   is no general request throttling yet.
 - **Not deployed yet.** The Railway deploy is on hold while Railway has new

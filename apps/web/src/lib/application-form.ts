@@ -3,6 +3,7 @@ import {
   UpdateApplicationInputSchema,
   type Application,
 } from "@job-tracker/types";
+import { formTagIds, sameTagIds } from "./tags";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -58,6 +59,7 @@ export function parseCreateApplicationForm(formData: FormData) {
   const optional = (key: string): string | undefined => field(formData, key) || undefined;
   const appliedAt = optional("appliedAt");
   const techStack = parseTechStack(field(formData, "techStack"));
+  const tagIds = formTagIds(formData);
 
   return CreateApplicationInputSchema.safeParse({
     position: field(formData, "position"),
@@ -74,6 +76,7 @@ export function parseCreateApplicationForm(formData: FormData) {
     salaryMax: optional("salaryMax"),
     salaryCurrency: optional("salaryCurrency"),
     salaryPeriod: optional("salaryPeriod"),
+    tagIds: tagIds.length > 0 ? tagIds : undefined,
   });
 }
 
@@ -109,6 +112,9 @@ export function parseUpdateApplicationForm(formData: FormData, current: Applicat
 
   const techStack = parseTechStack(field(formData, "techStack"));
   if (formatTechStack(techStack) !== formatTechStack(current.techStack)) changes.techStack = techStack;
+
+  const tagIds = formTagIds(formData);
+  if (!sameTagIds(tagIds, current.tags.map((tag) => tag.id))) changes.tagIds = tagIds;
 
   // The salary fields go together: if anything about the salary changed, all
   // four are sent so the schema can check them as a whole (min <= max, a

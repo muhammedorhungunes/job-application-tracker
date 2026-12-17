@@ -63,6 +63,7 @@ function toListFilter(query: ApplicationListQuery): ApplicationListFilter {
     search: query.q,
     statuses: query.status,
     tech: query.tech,
+    tagId: query.tag,
     workMode: query.workMode,
     dateFrom: query.from ? new Date(`${query.from}T00:00:00.000Z`) : undefined,
     dateBefore: query.to ? new Date(new Date(`${query.to}T00:00:00.000Z`).getTime() + DAY_MS) : undefined,
@@ -137,8 +138,12 @@ export class ApplicationsService {
   }
 
   async create(userId: string, input: CreateApplicationInput): Promise<Application> {
+    const tagIds = await this.resolveTagIds(userId, input.tagIds ?? []);
     const company = await this.getOrCreateCompany(input.companyName);
-    const row = await this.applicationsRepository.createApplication(this.buildCreateData(userId, company.id, input, "Added"));
+    const row = await this.applicationsRepository.createApplication({
+      ...this.buildCreateData(userId, company.id, input, "Added"),
+      ...(tagIds.length > 0 ? { tags: { connect: tagIds.map((id) => ({ id })) } } : {}),
+    });
     return this.toApplication(row);
   }
 
@@ -251,6 +256,11 @@ export class ApplicationsService {
     if ("url" in input) data.url = input.url;
     if ("notes" in input) data.notes = input.notes;
     if ("techStack" in input) data.techStack = input.techStack;
+    if (input.tagIds) {
+      // `set` replaces the links, so a deleted tag still linked here is dropped too.
+      const tagIds = await this.resolveTagIds(userId, input.tagIds);
+      data.tags = { set: tagIds.map((id) => ({ id })) };
+    }
     if ("location" in input) data.location = input.location;
     if ("workMode" in input) data.workMode = input.workMode;
     if (SALARY_KEYS.some((key) => key in input)) {
@@ -332,6 +342,19 @@ export class ApplicationsService {
     return this.applicationsRepository.createCompany(name);
   }
 
+  /**
+   * Tag ids must be the user's non-deleted tags; anything else is a 400 in
+   * the same body shape as ZodValidationPipe, so the form shows it on the field.
+   */
+  private async resolveTagIds(userId: string, tagIds: string[]): Promise<string[]> {
+    if (tagIds.length === 0) return [];
+    const owned = new Set(await this.applicationsRepository.findOwnedTagIds(userId, tagIds));
+    if (tagIds.some((id) => !owned.has(id))) {
+      throw new BadRequestException({ formErrors: [], fieldErrors: { tagIds: ["Unknown tag; reload the page and try again"] } });
+    }
+    return tagIds;
+  }
+
   private async assertOwned(userId: string, applicationId: string): Promise<void> {
     const application = await this.applicationsRepository.findByIdForUser(applicationId, userId);
     if (!application) {
@@ -369,6 +392,7 @@ export class ApplicationsService {
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       company: { id: row.company.id, name: row.company.name },
+      tags: row.tags.map((tag) => ({ id: tag.id, name: tag.name, color: tag.color })),
     };
   }
 }

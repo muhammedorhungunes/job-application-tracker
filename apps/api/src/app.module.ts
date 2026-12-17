@@ -14,6 +14,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
 import { SettingsModule } from "./settings/settings.module";
 import { CalendarFeedModule } from "./calendar-feed/calendar-feed.module";
 import { AccountModule } from "./account/account.module";
+import { TagsModule } from "./tags/tags.module";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 
@@ -36,6 +37,7 @@ import { AppService } from "./app.service";
     SettingsModule,
     CalendarFeedModule,
     AccountModule,
+    TagsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

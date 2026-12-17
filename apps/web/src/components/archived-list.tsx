@@ -1,5 +1,6 @@
 import type { ArchivedApplication } from "@job-tracker/types";
 import { Button } from "@/components/ui/button";
+import { TagChips } from "@/components/tag-chip";
 import { formatDate, formatStatus } from "@/lib/format";
 
 /** Server component: each Restore button is a plain form posting to a bound server action. */
@@ -24,6 +25,7 @@ export function ArchivedList({
               {application.company.name} · {formatStatus(application.status)} · Archived{" "}
               {formatDate(application.archivedAt)}
             </p>
+            <TagChips tags={application.tags} className="mt-1" />
           </div>
           <form action={restoreAction(application.id)}>
             <Button type="submit" variant="outline" size="sm">

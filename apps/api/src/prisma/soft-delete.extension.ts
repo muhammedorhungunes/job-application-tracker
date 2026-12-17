@@ -67,6 +67,11 @@ export const softDeleteExtension = Prisma.defineExtension((client) =>
         findFirst: ({ args, query }) => query({ ...args, where: notDeleted(args.where) }),
         count: ({ args, query }) => query({ ...args, where: notDeleted(args.where) }),
       },
+      tag: {
+        findMany: ({ args, query }) => query({ ...args, where: notDeleted(args.where) }),
+        findFirst: ({ args, query }) => query({ ...args, where: notDeleted(args.where) }),
+        count: ({ args, query }) => query({ ...args, where: notDeleted(args.where) }),
+      },
       // Read filter only: nothing deletes parse rows yet, so no delete override.
       jobPostingParse: {
         findMany: ({ args, query }) => query({ ...args, where: notDeleted(args.where) }),
@@ -121,6 +126,11 @@ export const softDeleteExtension = Prisma.defineExtension((client) =>
       attachment: {
         delete(args: Prisma.AttachmentDeleteArgs) {
           return client.attachment.update({ where: args.where, data: { deletedAt: new Date() } });
+        },
+      },
+      tag: {
+        delete(args: Prisma.TagDeleteArgs) {
+          return client.tag.update({ where: args.where, data: { deletedAt: new Date() } });
         },
       },
     },

@@ -21,7 +21,7 @@ describe("parseFilters", () => {
   });
 
   it("treats empty form fields as no filter", () => {
-    expect(parseFilters({ q: "", tech: "", workMode: "", from: "", to: "" })).toEqual({});
+    expect(parseFilters({ q: "", tech: "", tag: "", workMode: "", from: "", to: "" })).toEqual({});
   });
 
   it("drops invalid fields but keeps the valid ones", () => {
@@ -70,6 +70,7 @@ describe("toQueryString / hasActiveFilters", () => {
       q: "c++ & co",
       status: ["APPLIED" as const, "OFFER" as const],
       tech: "Node.js",
+      tag: "tag-1",
       workMode: "ONSITE" as const,
       to: "2026-11-30",
       salaryCurrency: "EUR",
@@ -79,7 +80,7 @@ describe("toQueryString / hasActiveFilters", () => {
     const query = toQueryString(filters);
 
     expect(query).toBe(
-      "?q=c%2B%2B+%26+co&status=APPLIED&status=OFFER&tech=Node.js&workMode=ONSITE&to=2026-11-30" +
+      "?q=c%2B%2B+%26+co&status=APPLIED&status=OFFER&tech=Node.js&tag=tag-1&workMode=ONSITE&to=2026-11-30" +
         "&salaryCurrency=EUR&salaryPeriod=MONTH&salaryAtLeast=4000",
     );
     expect(hasActiveFilters(filters)).toBe(true);
