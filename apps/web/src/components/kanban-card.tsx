@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDraggable } from "@dnd-kit/core";
 import type { Application } from "@job-tracker/types";
+import { TagChips } from "@/components/tag-chip";
 import { formatDate, formatLocation, formatSalary } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ function CardContent({ application }: { application: Application }) {
       <p className="text-muted-foreground">{application.company.name}</p>
       {location && <p className="mt-1 text-xs">{location}</p>}
       {salary && <p className="text-xs">{salary}</p>}
+      <TagChips tags={application.tags} className="mt-2" />
       <p className="mt-2 text-xs text-muted-foreground">{formatDate(application.appliedAt)}</p>
     </>
   );

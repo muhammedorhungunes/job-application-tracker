@@ -6,6 +6,7 @@ const FILTER_KEYS = [
   "q",
   "status",
   "tech",
+  "tag",
   "workMode",
   "from",
   "to",
@@ -50,6 +51,7 @@ export function toQueryString(filters: ApplicationListQuery): string {
   if (filters.q) params.set("q", filters.q);
   for (const status of filters.status ?? []) params.append("status", status);
   if (filters.tech) params.set("tech", filters.tech);
+  if (filters.tag) params.set("tag", filters.tag);
   if (filters.workMode) params.set("workMode", filters.workMode);
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);

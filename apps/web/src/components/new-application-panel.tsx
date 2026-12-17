@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { JobPostingExtraction } from "@job-tracker/types";
+import type { JobPostingExtraction, Tag } from "@job-tracker/types";
 import { ApplicationForm } from "@/components/application-form";
 import { JobPostingImport } from "@/components/job-posting-import";
 import { extractionToFormValues } from "@/lib/job-posting";
@@ -9,8 +9,10 @@ import type { FormState } from "@/lib/form-state";
 
 export function NewApplicationPanel({
   action,
+  tags,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
+  tags: Tag[];
 }) {
   const [prefill, setPrefill] = useState<{ values: Record<string, string>; version: number }>({
     values: {},
@@ -33,6 +35,7 @@ export function NewApplicationPanel({
         action={action}
         initialValues={prefill.values}
         submitLabel="Add application"
+        tags={tags}
       />
     </>
   );

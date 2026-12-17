@@ -4,6 +4,7 @@ import {
   SalaryPeriodValues,
   WorkModeValues,
   type ApplicationListQuery,
+  type Tag,
 } from "@job-tracker/types";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,15 @@ const selectClassName = "h-9 rounded-md border border-border bg-transparent px-3
  * Server component: a plain GET form, so submitting it just navigates to
  * /applications?q=...&status=... and the page re-renders with those filters.
  */
-export function ApplicationFilters({ filters, techOptions }: { filters: ApplicationListQuery; techOptions: string[] }) {
+export function ApplicationFilters({
+  filters,
+  techOptions,
+  tags,
+}: {
+  filters: ApplicationListQuery;
+  techOptions: string[];
+  tags: Tag[];
+}) {
   // Keep a selected value that no longer exists (e.g. from an old link) visible in the select.
   const techValues = filters.tech && !techOptions.includes(filters.tech) ? [filters.tech, ...techOptions] : techOptions;
 
@@ -49,6 +58,23 @@ export function ApplicationFilters({ filters, techOptions }: { filters: Applicat
             ))}
           </select>
         </label>
+        {(tags.length > 0 || filters.tag) && (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-medium">Tag</span>
+            <select name="tag" defaultValue={filters.tag ?? ""} className={selectClassName}>
+              <option value="">Any</option>
+              {tags.map((tag) => (
+                <option key={tag.id} value={tag.id}>
+                  {tag.name}
+                </option>
+              ))}
+              {/* A deleted tag from an old link: keep it selectable so the filter stays visible. */}
+              {filters.tag && !tags.some((tag) => tag.id === filters.tag) && (
+                <option value={filters.tag}>Deleted tag</option>
+              )}
+            </select>
+          </label>
+        )}
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Work mode</span>
           <select name="workMode" defaultValue={filters.workMode ?? ""} className={selectClassName}>

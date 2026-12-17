@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ApplicationSchema,
   DueFollowUpSchema,
+  TagWithCountSchema,
   TechStackOptionsSchema,
   UpcomingInterviewSchema,
 } from "@job-tracker/types";
@@ -24,11 +25,12 @@ export default async function ApplicationsPage({
   const filters = parseFilters(await searchParams);
   const filtered = hasActiveFilters(filters);
 
-  const [applications, upcomingInterviews, dueFollowUps, techOptions] = await Promise.all([
+  const [applications, upcomingInterviews, dueFollowUps, techOptions, tags] = await Promise.all([
     serverApiFetch(`/applications${toQueryString(filters)}`, ApplicationSchema.array()),
     serverApiFetch(`/interviews/upcoming?days=${UPCOMING_DAYS}`, UpcomingInterviewSchema.array()),
     serverApiFetch("/follow-ups/due", DueFollowUpSchema.array()),
     serverApiFetch("/applications/tech-stack", TechStackOptionsSchema),
+    serverApiFetch("/tags", TagWithCountSchema.array()),
   ]);
 
   return (
@@ -59,7 +61,7 @@ export default async function ApplicationsPage({
       ) : (
         <>
           {/* Keyed by the query so a Clear or back-navigation resets the uncontrolled inputs. */}
-          <ApplicationFilters key={toQueryString(filters)} filters={filters} techOptions={techOptions} />
+          <ApplicationFilters key={toQueryString(filters)} filters={filters} techOptions={techOptions} tags={tags} />
           {applications.length === 0 ? (
             <p className="text-muted-foreground">
               No applications match these filters.{" "}

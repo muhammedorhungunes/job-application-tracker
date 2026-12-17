@@ -8,6 +8,7 @@ import {
   DueFollowUpSchema,
   FollowUpSchema,
   InterviewSchema,
+  TagWithCountSchema,
   type Activity,
   type Application,
   type Attachment,
@@ -22,6 +23,7 @@ import { ContactList } from "@/components/contact-list";
 import { FollowUpList } from "@/components/follow-up-list";
 import { InterviewList } from "@/components/interview-list";
 import { ApplicationForm } from "@/components/application-form";
+import { TagChips } from "@/components/tag-chip";
 import { ApiError } from "@/lib/api-client";
 import { attachmentDownloadHref } from "@/lib/attachment";
 import { interviewCalendarHref } from "@/lib/calendar";
@@ -70,7 +72,7 @@ async function getSubresource<T>(path: string, schema: z.ZodType<T[]>): Promise<
 export default async function ApplicationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const base = `/applications/${encodeURIComponent(id)}`;
-  const [application, activities, interviews, contacts, followUps, attachments, dueFollowUps] = await Promise.all([
+  const [application, activities, interviews, contacts, followUps, attachments, dueFollowUps, tags] = await Promise.all([
     getApplication(id),
     getSubresource<Activity>(`${base}/activities`, ActivitySchema.array()),
     getSubresource<Interview>(`${base}/interviews`, InterviewSchema.array()),
@@ -79,6 +81,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
     getSubresource<Attachment>(`${base}/attachments`, AttachmentSchema.array()),
     // "Due" depends on the user's time zone, which the API knows; reusing its due list keeps one rule.
     serverApiFetch("/follow-ups/due", DueFollowUpSchema.array()),
+    serverApiFetch("/tags", TagWithCountSchema.array()),
   ]);
   // "Berlin · Hybrid · €60,000–€75,000 / year", skipping whatever isn't set.
   const details = [formatLocation(application), formatSalary(application)].filter((part): part is string => Boolean(part));
@@ -91,6 +94,7 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           <h1 className="text-2xl font-semibold">{application.position}</h1>
           <p className="text-muted-foreground">{application.company.name}</p>
           {details.length > 0 && <p className="text-sm">{details.join(" · ")}</p>}
+          <TagChips tags={application.tags} className="my-1" />
           <p className="text-sm text-muted-foreground">Last updated {formatDate(application.updatedAt)}</p>
         </div>
         <ConfirmSubmitButton
@@ -99,7 +103,12 @@ export default async function ApplicationDetailPage({ params }: { params: Promis
           label="Archive"
         />
       </div>
-      <ApplicationForm action={updateApplication.bind(null, id)} application={application} submitLabel="Save changes" />
+      <ApplicationForm
+        action={updateApplication.bind(null, id)}
+        application={application}
+        submitLabel="Save changes"
+        tags={tags}
+      />
       <InterviewList
         interviews={interviews}
         now={new Date()}

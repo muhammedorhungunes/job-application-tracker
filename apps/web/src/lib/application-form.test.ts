@@ -33,6 +33,7 @@ const current: Application = {
   createdAt: "2026-09-01T14:30:00.000Z",
   updatedAt: "2026-09-01T14:30:00.000Z",
   company: { id: "company-1", name: "Acme Inc" },
+  tags: [],
 };
 
 const unchangedForm = {
@@ -125,6 +126,15 @@ describe("parseCreateApplicationForm", () => {
     expect(result.data?.techStack).toEqual(["TypeScript", "PostgreSQL"]);
   });
 
+  it("collects the checked tags, leaving them out when none are checked", () => {
+    const data = formData({ position: "Engineer", companyName: "Acme" });
+    expect(parseCreateApplicationForm(data).data?.tagIds).toBeUndefined();
+
+    data.append("tagIds", "tag-1");
+    data.append("tagIds", "tag-2");
+    expect(parseCreateApplicationForm(data).data?.tagIds).toEqual(["tag-1", "tag-2"]);
+  });
+
   it("reports missing required fields", () => {
     const result = parseCreateApplicationForm(formData({ position: "", companyName: "" }));
 
@@ -146,6 +156,20 @@ describe("parseUpdateApplicationForm", () => {
 
     expect(result.success).toBe(true);
     expect(result.data).toEqual({ status: "INTERVIEWING" });
+  });
+
+  it("sends the tags only when the checked set changed", () => {
+    const tagged = { ...current, tags: [{ id: "tag-1", name: "Remote", color: "GREEN" as const }, { id: "tag-2", name: "Referral", color: "BLUE" as const }] };
+    const same = formData(unchangedForm);
+    same.append("tagIds", "tag-2");
+    same.append("tagIds", "tag-1");
+    expect(parseUpdateApplicationForm(same, tagged).success).toBe(false); // nothing changed
+
+    const fewer = formData(unchangedForm);
+    fewer.append("tagIds", "tag-1");
+    expect(parseUpdateApplicationForm(fewer, tagged).data).toEqual({ tagIds: ["tag-1"] });
+
+    expect(parseUpdateApplicationForm(formData(unchangedForm), tagged).data).toEqual({ tagIds: [] });
   });
 
   it("sends null for a cleared optional field", () => {
